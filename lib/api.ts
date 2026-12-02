@@ -34,6 +34,15 @@ export interface OpsCard {
   linkUrl: string
 }
 
+/** 首页热门帖子摘要（后端已按时间窗口与筛选条件裁剪，只下发展示字段）。 */
+export interface HotPostSummary {
+  id: string
+  title: string
+  source: 'reddit' | 'youtube'
+  heatScore: number
+  url: string
+}
+
 const TIMEOUT_MS = 5000
 
 /**
@@ -80,4 +89,23 @@ export function getHealth(): Promise<HealthStatus> {
 /** 读取首页运营卡片；不携带城市/主题筛选参数。 */
 export function getOpsCards(): Promise<OpsCard[]> {
   return request<OpsCard[]>('/api/home/ops-cards')
+}
+
+/** 读取首页热门帖子；城市/主题为空时不拼接对应查询参数。 */
+export function getHotPosts(
+  query: { city?: string; topic?: string } = {},
+): Promise<HotPostSummary[]> {
+  const search = new URLSearchParams()
+
+  if (query.city) {
+    search.set('city', query.city)
+  }
+
+  if (query.topic) {
+    search.set('topic', query.topic)
+  }
+
+  const searchString = search.toString()
+
+  return request<HotPostSummary[]>(`/api/home/hot-posts${searchString ? `?${searchString}` : ''}`)
 }
