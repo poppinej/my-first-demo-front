@@ -26,6 +26,14 @@ export interface HealthStatus {
   version: string
 }
 
+/** 首页运营卡片（后端已过滤下架、按序裁剪）。 */
+export interface OpsCard {
+  id: string
+  title: string
+  imageUrl: string
+  linkUrl: string
+}
+
 const TIMEOUT_MS = 5000
 
 /**
@@ -67,4 +75,9 @@ export async function request<T>(path: string): Promise<T> {
 /** 读取后端健康检查状态。 */
 export function getHealth(): Promise<HealthStatus> {
   return request<HealthStatus>('/api/health')
+}
+
+/** 读取首页运营卡片；不携带城市/主题筛选参数。 */
+export function getOpsCards(): Promise<OpsCard[]> {
+  return request<OpsCard[]>('/api/home/ops-cards')
 }

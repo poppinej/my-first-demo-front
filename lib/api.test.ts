@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, BACKEND_URL, getHealth } from './api'
+import { ApiError, BACKEND_URL, getHealth, getOpsCards } from './api'
 
 interface StubbedResponse {
   ok: boolean
@@ -99,5 +99,31 @@ describe('getHealth', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     await expect(getHealth()).rejects.toMatchObject({ message: '响应格式不正确' })
+  })
+})
+
+describe('getOpsCards', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('解包统一响应体并请求精确路径，不携带筛选参数', async () => {
+    const cards = [
+      {
+        id: 'spring',
+        title: '春日踏青',
+        imageUrl: '/ops/ops-card-spring.jpg',
+        linkUrl: 'https://example.com/spring',
+      },
+    ]
+    const fetchMock = stubJsonResponse({ code: 0, message: 'ok', data: cards })
+
+    await expect(getOpsCards()).resolves.toEqual(cards)
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    const requestUrl = calls[0]?.[0] ?? ''
+    expect(requestUrl).toBe(`${BACKEND_URL}/api/home/ops-cards`)
+    expect(requestUrl).not.toContain('city')
+    expect(requestUrl).not.toContain('topic')
   })
 })
