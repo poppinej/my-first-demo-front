@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -47,6 +47,7 @@ const MAX_KEYWORD_LENGTH = 100
  */
 export default function Hero({ content = DEFAULT_HERO_CONTENT, className }: HeroProps) {
   const router = useRouter()
+  const inputRef = useRef<HTMLInputElement>(null)
   const [keyword, setKeyword] = useState('')
   const [imageFailed, setImageFailed] = useState(false)
 
@@ -55,6 +56,8 @@ export default function Hero({ content = DEFAULT_HERO_CONTENT, className }: Hero
 
     const trimmed = keyword.trim()
     if (!trimmed) {
+      // 空提交不跳转，显式回焦，避免移动端键盘收起后用户失去落点。
+      inputRef.current?.focus()
       return
     }
 
@@ -76,7 +79,7 @@ export default function Hero({ content = DEFAULT_HERO_CONTENT, className }: Hero
           fill
           priority
           fetchPriority="high"
-          sizes="100vw"
+          sizes="(min-width: 768px) 1152px, 100vw"
           className="object-cover"
           onError={() => setImageFailed(true)}
         />
@@ -94,11 +97,12 @@ export default function Hero({ content = DEFAULT_HERO_CONTENT, className }: Hero
         <form
           aria-label="站内搜索"
           onSubmit={handleSubmit}
-          className="flex w-full flex-col gap-2 sm:flex-row md:max-w-md"
+          className="flex w-full flex-col gap-2 md:max-w-md md:flex-row"
         >
           <Input
+            ref={inputRef}
             value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
+            onChange={(event) => setKeyword(event.target.value.slice(0, MAX_KEYWORD_LENGTH))}
             maxLength={MAX_KEYWORD_LENGTH}
             aria-label="搜索关键词"
             placeholder={content.searchPlaceholder}

@@ -105,4 +105,85 @@ describe('Hero', () => {
     expect(image.className).toContain('object-cover')
     expect(image.getAttribute('fetchpriority')).toBe('high')
   })
+
+  it('表单在 768px 以下保持单列，桌面端才转横向', () => {
+    render(<Hero />)
+
+    const form = screen.getByRole('form', { name: '站内搜索' })
+    expect(form.className).toContain('flex-col')
+    expect(form.className).toContain('md:flex-row')
+    expect(form.className).not.toContain('sm:flex-row')
+  })
+
+  it('点击提交按钮触发跳转', () => {
+    render(<Hero />)
+
+    fireEvent.change(screen.getByLabelText('搜索关键词'), { target: { value: 'Chengdu' } })
+    fireEvent.click(screen.getByRole('button', { name: '搜索' }))
+
+    expect(pushMock).toHaveBeenCalledWith('/search?q=Chengdu')
+  })
+
+  it('输入框与按钮满足 Enter 隐式提交的结构前提', () => {
+    render(<Hero />)
+
+    const form = screen.getByRole('form', { name: '站内搜索' })
+    const input = screen.getByLabelText('搜索关键词')
+    const button = screen.getByRole('button', { name: '搜索' })
+
+    expect(form).toContainElement(input)
+    expect(button).toHaveAttribute('type', 'submit')
+  })
+
+  it('空白关键词提交后输入框保持焦点且不出现报错提示', () => {
+    render(<Hero />)
+
+    const input = screen.getByLabelText('搜索关键词')
+    fireEvent.change(input, { target: { value: '   ' } })
+    fireEvent.submit(screen.getByRole('form', { name: '站内搜索' }))
+
+    expect(pushMock).not.toHaveBeenCalled()
+    expect(input).toHaveFocus()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('超过 100 字符的输入只保留前 100 字符', () => {
+    render(<Hero />)
+
+    const input = screen.getByLabelText('搜索关键词')
+    fireEvent.change(input, { target: { value: 'a'.repeat(101) } })
+
+    expect(input).toHaveValue('a'.repeat(100))
+  })
+
+  it('100 字符关键词完整参与跳转', () => {
+    render(<Hero />)
+
+    const keyword = 'a'.repeat(100)
+    submitSearch(keyword)
+
+    expect(pushMock).toHaveBeenCalledWith(`/search?q=${keyword}`)
+  })
+
+  it('背景图按 shell 实际宽度声明 sizes', () => {
+    render(<Hero />)
+
+    expect(screen.getByRole('img', { name: 'WanderChina 品牌主视觉背景' })).toHaveAttribute(
+      'sizes',
+      '(min-width: 768px) 1152px, 100vw',
+    )
+  })
+
+  it('背景图加载失败后仍可提交且保留兜底背景', () => {
+    const { container } = render(<Hero />)
+
+    fireEvent.error(screen.getByRole('img', { name: 'WanderChina 品牌主视觉背景' }))
+    const root = container.firstElementChild as HTMLElement
+    expect(root.className).toContain('bg-gradient-to-br')
+
+    fireEvent.change(screen.getByLabelText('搜索关键词'), { target: { value: 'Beijing' } })
+    fireEvent.submit(screen.getByRole('form', { name: '站内搜索' }))
+
+    expect(pushMock).toHaveBeenCalledWith('/search?q=Beijing')
+  })
 })
