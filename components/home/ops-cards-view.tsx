@@ -2,7 +2,7 @@ import type { OpsCard } from '@/lib/api'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
-import OpsCardImage from './ops-card-image'
+import CardImage from './card-image'
 
 export interface OpsCardsViewProps {
   /** 运营卡片列表，空数组时不渲染任何内容 */
@@ -14,7 +14,7 @@ export interface OpsCardsViewProps {
 /**
  * 首页运营卡片展示：三列响应式栅格，整卡为新标签外链。
  *
- * 纯展示组件，不取数；卡片图片失败由 {@link OpsCardImage} 兜底。
+ * 纯展示组件，不取数；卡片图片失败由 {@link CardImage} 兜底。
  */
 export default function OpsCardsView({ cards, className }: OpsCardsViewProps) {
   if (cards.length === 0) {
@@ -40,7 +40,11 @@ export default function OpsCardsView({ cards, className }: OpsCardsViewProps) {
               className="h-full gap-0 overflow-hidden p-0 transition hover:ring-foreground/25"
             >
               <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
-                <OpsCardImage src={card.imageUrl} alt={card.title} />
+                <CardImage
+                  src={card.imageUrl}
+                  alt={card.title}
+                  fallbackTestId="ops-card-image-fallback"
+                />
               </div>
               <CardHeader className="p-3">
                 <CardTitle className="line-clamp-2">{card.title}</CardTitle>

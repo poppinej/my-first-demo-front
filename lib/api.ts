@@ -43,6 +43,15 @@ export interface HotPostSummary {
   url: string
 }
 
+/** 首页热门景点摘要（后端已按评分降序裁剪，只下发展示字段）。 */
+export interface AttractionSummary {
+  id: string
+  name: string
+  imageUrl: string
+  rating: number
+  url: string
+}
+
 const TIMEOUT_MS = 5000
 
 /**
@@ -108,4 +117,25 @@ export function getHotPosts(
   const searchString = search.toString()
 
   return request<HotPostSummary[]>(`/api/home/hot-posts${searchString ? `?${searchString}` : ''}`)
+}
+
+/** 读取首页热门景点；城市/主题为空时不拼接对应查询参数。 */
+export function getAttractions(
+  query: { city?: string; topic?: string } = {},
+): Promise<AttractionSummary[]> {
+  const search = new URLSearchParams()
+
+  if (query.city) {
+    search.set('city', query.city)
+  }
+
+  if (query.topic) {
+    search.set('topic', query.topic)
+  }
+
+  const searchString = search.toString()
+
+  return request<AttractionSummary[]>(
+    `/api/home/attractions${searchString ? `?${searchString}` : ''}`,
+  )
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, BACKEND_URL, getHealth, getHotPosts, getOpsCards } from './api'
+import { ApiError, BACKEND_URL, getAttractions, getHealth, getHotPosts, getOpsCards } from './api'
 
 interface StubbedResponse {
   ok: boolean
@@ -160,6 +160,45 @@ describe('getHotPosts', () => {
     const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
     const requestUrl = calls[0]?.[0] ?? ''
     expect(requestUrl).toBe(`${BACKEND_URL}/api/home/hot-posts`)
+    expect(requestUrl).not.toContain('city=')
+    expect(requestUrl).not.toContain('topic=')
+  })
+})
+
+describe('getAttractions', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('解包统一响应体，并在参数存在时拼入查询串', async () => {
+    const attractions = [
+      {
+        id: 'forbidden-city-palace',
+        name: '故宫博物院',
+        imageUrl: '/attractions/attraction-1.jpg',
+        rating: 4.9,
+        url: 'https://example.com/attractions/forbidden-city-palace',
+      },
+    ]
+    const fetchMock = stubJsonResponse({ code: 0, message: 'ok', data: attractions })
+
+    await expect(getAttractions({ city: 'beijing', topic: 'history' })).resolves.toEqual(
+      attractions,
+    )
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    const requestUrl = calls[0]?.[0] ?? ''
+    expect(requestUrl).toBe(`${BACKEND_URL}/api/home/attractions?city=beijing&topic=history`)
+  })
+
+  it('无参数时不拼接空查询参数', async () => {
+    const fetchMock = stubJsonResponse({ code: 0, message: 'ok', data: [] })
+
+    await expect(getAttractions()).resolves.toEqual([])
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    const requestUrl = calls[0]?.[0] ?? ''
+    expect(requestUrl).toBe(`${BACKEND_URL}/api/home/attractions`)
     expect(requestUrl).not.toContain('city=')
     expect(requestUrl).not.toContain('topic=')
   })
