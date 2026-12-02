@@ -1,6 +1,7 @@
+import Hero from '@/components/home/hero'
 import HomeShell from '@/components/home/home-shell'
 
-/** 首页：wanderchina 产品首页骨架，各区块由后续单元通过插槽装配。 */
+/** 首页：wanderchina 产品首页骨架，HERO 区已装配，其余区块由后续单元填充。 */
 export default function HomePage() {
-  return <HomeShell />
+  return <HomeShell hero={<Hero />} />
 }
