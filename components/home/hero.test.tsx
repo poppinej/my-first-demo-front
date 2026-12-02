@@ -31,6 +31,19 @@ describe('Hero', () => {
     expect(screen.getByRole('img', { name: 'WanderChina 品牌主视觉背景' })).toBeInTheDocument()
   })
 
+  it('首屏渲染品牌 wordmark 且位于标语之前', () => {
+    render(<Hero />)
+
+    const wordmark = screen.getByText('WanderChina')
+    const heading = screen.getByRole('heading', { level: 1, name: 'Explore China the Local Way' })
+
+    expect(wordmark).toBeInTheDocument()
+    expect(
+      wordmark.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(wordmark.className).toContain('whitespace-nowrap')
+  })
+
   it('提交关键词跳转 /search?q=', () => {
     render(<Hero />)
 

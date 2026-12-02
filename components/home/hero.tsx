@@ -6,6 +6,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { BRAND_NAME } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
 /** HERO 区静态内容。 */
@@ -84,6 +85,9 @@ export default function Hero({ content = DEFAULT_HERO_CONTENT, className }: Hero
       <div aria-hidden className="absolute inset-0 bg-black/40" />
 
       <div className="relative z-10 flex w-full max-w-3xl flex-col items-center gap-4">
+        <p className="text-xs font-semibold tracking-[0.35em] whitespace-nowrap text-white/90 uppercase md:text-sm">
+          {BRAND_NAME}
+        </p>
         <h1 className="text-3xl font-bold md:text-5xl">{content.slogan}</h1>
         <p className="text-base text-white/80 md:text-lg">{content.subtitle}</p>
 
