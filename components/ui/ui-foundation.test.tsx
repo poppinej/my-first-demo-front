@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
 // Radix 的 ScrollArea 依赖 ResizeObserver，jsdom 未实现，这里给出最小替身。
@@ -87,6 +88,12 @@ describe('UI 基座组件', () => {
     )
 
     expect(screen.getByText('列表')).toBeInTheDocument()
+  })
+
+  it('textarea 渲染出多行输入框', () => {
+    render(<Textarea aria-label="多行消息" />)
+
+    expect(screen.getByLabelText('多行消息').tagName).toBe('TEXTAREA')
   })
 })
 

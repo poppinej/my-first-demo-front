@@ -52,6 +52,23 @@ describe('PlatformNav', () => {
     }
   })
 
+  it('默认三个平台指向各自官方 https 地址', () => {
+    render(<PlatformNav />)
+
+    const expected = [
+      ['YouTube', 'https://www.youtube.com'],
+      ['Reddit', 'https://www.reddit.com'],
+      ['X', 'https://x.com'],
+    ]
+
+    for (const [name, url] of expected) {
+      expect(screen.getByRole('link', { name: `${name}${OPEN_SUFFIX}` })).toHaveAttribute(
+        'href',
+        url,
+      )
+    }
+  })
+
   it('链接可通过键盘聚焦', () => {
     render(<PlatformNav />)
 

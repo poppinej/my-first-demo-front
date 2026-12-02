@@ -126,4 +126,13 @@ describe('CityTopicFilter', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument()
     expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(5)
   })
+
+  it('根节点为移动端纵向堆叠、md 起横向排列', () => {
+    const { container } = render(<CityTopicFilter />)
+    const root = container.firstElementChild as HTMLElement
+
+    expect(root.className).toContain('flex-col')
+    expect(root.className).toContain('md:flex-row')
+    expect(root.className).not.toContain('sm:flex-row')
+  })
 })

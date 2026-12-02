@@ -51,7 +51,7 @@ export default function HomeShell({
   className,
 }: HomeShellProps) {
   return (
-    <main className={cn('mx-auto w-full max-w-6xl space-y-6 px-4 py-6', className)}>
+    <main className={cn('mx-auto w-full max-w-6xl space-y-6 px-4 pt-6 pb-24', className)}>
       <Slot label="Hero 区">{hero}</Slot>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

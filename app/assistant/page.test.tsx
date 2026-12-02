@@ -74,6 +74,22 @@ describe('AssistantPage', () => {
     expect(screen.getByRole('link', { name: '返回首页' })).toHaveAttribute('href', '/')
   })
 
+  it('布局为列表区自适应滚动、输入区贴底', () => {
+    render(<AssistantPage />)
+
+    const log = screen.getByRole('log', { name: '对话消息' })
+    const listRegion = log.parentElement as HTMLElement
+    expect(listRegion.className).toContain('flex-1')
+    expect(listRegion.className).toContain('overflow-y-auto')
+
+    const footer = screen.getByRole('button', { name: '发送' }).closest('footer')
+    expect(footer).not.toBeNull()
+
+    const root = footer?.parentElement as HTMLElement
+    expect(root.className).toContain('flex-col')
+    expect(root.className).toContain('h-dvh')
+  })
+
   it('输入区为多行控件并随内容自动增高，达到上限后停止增高', () => {
     render(<AssistantPage />)
 

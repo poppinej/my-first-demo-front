@@ -60,6 +60,29 @@ describe('HomeShell', () => {
     expect(screen.getByText('hero 内容')).toBeInTheDocument()
   })
 
+  it('hero 与 ops-cards 同时为空时分别渲染骨架，其余区块不受影响', () => {
+    const { container } = render(
+      <HomeShell
+        platformNav={<p>导航内容</p>}
+        cityTopicFilter={<p>筛选内容</p>}
+        hotPosts={<p>帖子内容</p>}
+        topAttractions={<p>景点内容</p>}
+      />,
+    )
+
+    expect(sectionLabels(container)).toEqual(SLOT_LABELS)
+    expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2)
+    expect(
+      screen.getByRole('region', { name: 'Hero 区' }).querySelector('[data-slot="skeleton"]'),
+    ).not.toBeNull()
+    expect(
+      screen.getByRole('region', { name: '运营卡片' }).querySelector('[data-slot="skeleton"]'),
+    ).not.toBeNull()
+    expect(screen.getByText('筛选内容')).toBeInTheDocument()
+    expect(screen.getByText('帖子内容')).toBeInTheDocument()
+    expect(screen.getByText('景点内容')).toBeInTheDocument()
+  })
+
   it('全部空插槽渲染六个骨架占位区块', () => {
     const { container } = render(<HomeShell />)
 
@@ -70,6 +93,14 @@ describe('HomeShell', () => {
         screen.getByRole('region', { name: label }).querySelector('[data-slot="skeleton"]'),
       ).not.toBeNull()
     }
+  })
+
+  it('根节点为悬浮 AI 入口预留底部留白，避免遮挡最后区块', () => {
+    const { container } = render(<HomeShell />)
+    const root = container.firstElementChild as HTMLElement
+
+    // 悬浮入口高 48px + 底部偏移 16/24px，留白需覆盖两者并留出间距。
+    expect(root.className).toContain('pb-24')
   })
 
   it('响应式栅格：默认单列、桌面端启用多列类，内容区限宽居中', () => {
