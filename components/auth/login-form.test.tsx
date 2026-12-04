@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LoginForm } from './login-form'
+import { AUTH_REQUEST_TIMEOUT_MS } from '@/lib/auth-form'
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }))
 
@@ -158,7 +159,8 @@ describe('LoginForm 失败分支', () => {
 
     expect(fieldAlert).toHaveAttribute('role', 'alert')
     expect(screen.getByLabelText('邮箱')).toHaveAttribute('aria-describedby', fieldAlert.id)
-    expect(screen.getByText('未知字段错误')).toBeInTheDocument()
+    expect(screen.getByText(/未知字段错误/)).toBeInTheDocument()
+    expect(screen.getByText(/请求参数有误/)).toBeInTheDocument()
     expect(pushMock).not.toHaveBeenCalled()
   })
 
@@ -275,6 +277,100 @@ describe('LoginForm 失败分支', () => {
     submit()
 
     await waitFor(() => expect(screen.getByText('网络异常，请稍后重试')).toBeInTheDocument())
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
+  it('请求超过客户端超时阈值后给出固定提示并恢复按钮', async () => {
+    vi.useFakeTimers()
+
+    try {
+      // 真实 fetch 收到 abort 会以 AbortError 失败，桩也照此行为。
+      const fetchMock = vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+            })
+          }),
+      )
+      vi.stubGlobal('fetch', fetchMock)
+      render(<LoginForm />)
+      fillForm('user@example.com', 'password123')
+
+      await act(async () => {
+        fireEvent.click(submitButton())
+      })
+
+      const init = (fetchMock.mock.calls as unknown as Array<[string, RequestInit]>)[0]?.[1]
+
+      expect(init?.signal).toBeInstanceOf(AbortSignal)
+      expect(submitButton()).toBeDisabled()
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(AUTH_REQUEST_TIMEOUT_MS)
+      })
+
+      expect(screen.getByText('网络异常，请稍后重试')).toBeInTheDocument()
+      expect(submitButton()).toBeEnabled()
+      expect(pushMock).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('提交后离开页面，迟到的成功响应不再跳转', async () => {
+    let resolveFetch: ((value: Response) => void) | undefined
+    const fetchMock = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFetch = resolve
+        }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const { unmount } = render(<LoginForm />)
+
+    fillForm('user@example.com', 'password123')
+    submit()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+
+    unmount()
+
+    await act(async () => {
+      resolveFetch?.({
+        ok: true,
+        status: 200,
+        json: async () => ({ code: 0, message: '登录成功', data: null }),
+      } as Response)
+    })
+
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
+  it('提交后离开页面，迟到的 403 不再跳转验证页', async () => {
+    let resolveFetch: ((value: Response) => void) | undefined
+    const fetchMock = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFetch = resolve
+        }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const { unmount } = render(<LoginForm />)
+
+    fillForm('user@example.com', 'password123')
+    submit()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+
+    unmount()
+
+    await act(async () => {
+      resolveFetch?.({
+        ok: false,
+        status: 403,
+        json: async () => ({ code: 40300, message: '请先完成邮箱验证', data: null }),
+      } as Response)
+    })
+
     expect(pushMock).not.toHaveBeenCalled()
   })
 })

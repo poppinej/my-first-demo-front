@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest'
-import { POST } from './route'
+import { DELETE, GET, PATCH, POST, PUT } from './route'
 
 const ENDPOINT = 'http://localhost:3000/api/auth/register'
 
@@ -84,6 +84,19 @@ describe('POST /api/auth/register（mock 端点）', () => {
       if (value) {
         expect(serialized).not.toContain(value)
       }
+    }
+  })
+
+  it('GET / PUT / PATCH / DELETE 都是 405 + 统一错误体且不下发 cookie', async () => {
+    process.env.AUTH_MOCK = '1'
+
+    for (const handler of [GET, PUT, PATCH, DELETE]) {
+      const response = handler()
+      const body = (await response.json()) as Record<string, unknown>
+
+      expect(response.status).toBe(405)
+      expect(body).toMatchObject({ code: 40000 })
+      expect(setCookies(response)).toEqual([])
     }
   })
 })

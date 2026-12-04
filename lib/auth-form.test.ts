@@ -144,6 +144,27 @@ describe('resolveNextPath', () => {
   it('含反斜杠的路径回落首页', () => {
     expect(resolveNextPath('/a\\b')).toBe('/')
   })
+
+  // URL 解析器会先剥掉制表与换行，`/\n/evil.com` 因此等价于 `//evil.com`。
+  it('含换行的路径回落首页', () => {
+    expect(resolveNextPath('/\n/example.com')).toBe('/')
+  })
+
+  it('含制表符的路径回落首页', () => {
+    expect(resolveNextPath('/\t/example.com')).toBe('/')
+  })
+
+  it('含回车的路径回落首页', () => {
+    expect(resolveNextPath('/\r/example.com')).toBe('/')
+  })
+
+  it('含 NUL 控制字符的路径回落首页', () => {
+    expect(resolveNextPath('/\u0000/example.com')).toBe('/')
+  })
+
+  it('带查询参数的站内路径原样返回', () => {
+    expect(resolveNextPath('/assistant?topic=food')).toBe('/assistant?topic=food')
+  })
 })
 
 /** 构造带 data 的异常：认证响应体的 data 需保留给字段级错误与冷却秒数。 */
@@ -179,7 +200,7 @@ describe('normalizeApiFailure', () => {
     expect(failure.lockRemaining).toBe(900)
   })
 
-  it('400 把可匹配字段落到 fieldErrors，未匹配字段落表单级错误', () => {
+  it('400 把可匹配字段落到 fieldErrors，未匹配字段与顶层 message 并列展示', () => {
     const failure = normalizeApiFailure(
       authError('参数校验失败', 40000, {
         fields: [
@@ -191,8 +212,20 @@ describe('normalizeApiFailure', () => {
 
     expect(failure.kind).toBe('invalid')
     expect(failure.fieldErrors).toEqual({ email: '邮箱格式不正确' })
-    expect(failure.formError).toBe('未知字段错误')
+    // 规格要求任一失败响应都原样展示 message，未匹配字段只能追加而不能替代它。
+    expect(failure.formError).toBe('参数校验失败；未知字段错误')
     expect(failure.lockRemaining).toBe(0)
+  })
+
+  it('400 只有未匹配字段时也保留顶层 message', () => {
+    const failure = normalizeApiFailure(
+      authError('参数校验失败', 40000, {
+        fields: [{ field: 'unknown', message: '未知字段错误' }],
+      }),
+    )
+
+    expect(failure.fieldErrors).toEqual({})
+    expect(failure.formError).toBe('参数校验失败；未知字段错误')
   })
 
   it('未知业务码仍展示服务端原文', () => {

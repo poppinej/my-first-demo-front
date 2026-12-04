@@ -1,11 +1,12 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
+  AUTH_REQUEST_TIMEOUT_MS,
   normalizeApiFailure,
   validateCredentials,
   type AuthCredentials,
@@ -24,8 +25,8 @@ export interface CredentialFormProps {
   passwordAutoComplete: 'current-password' | 'new-password'
   /** 提交按钮文案，表单的可访问名称也取它。 */
   submitLabel: string
-  /** 成功后的去向；失败分流由本组件统一处理。 */
-  onSuccess: () => void
+  /** 成功后的去向；失败分流由本组件统一处理。收到的参数是响应体的 `message`。 */
+  onSuccess: (message: string) => void
 }
 
 /** 带 `code`/`data` 的失败载体：与 `normalizeApiFailure` 的输入约定一致。 */
@@ -64,6 +65,17 @@ export function CredentialForm({
 
   const locked = lockRemaining > 0
 
+  // 提交中用户可能点「返回首页」离开：迟到的响应不得再更新状态或导航。
+  const activeRef = useRef(true)
+
+  useEffect(() => {
+    activeRef.current = true
+
+    return () => {
+      activeRef.current = false
+    }
+  }, [])
+
   // 倒计时只活在组件内：刷新或重新挂载后归零，与规格的「不跨刷新保留」一致。
   // 用 interval + 函数式递减，保证逐秒少一而不会因重渲染反复重置计时器。
   useEffect(() => {
@@ -79,33 +91,42 @@ export function CredentialForm({
   }, [locked])
 
   /**
-   * 提交一次凭证；非成功响应抛错，错误对象带上响应体的 `code` 与 `data`。
+   * 提交一次凭证，返回成功响应的 `message`；非成功响应抛错，错误对象带上响应体的 `code` 与 `data`。
    *
    * 响应体不是 JSON 时同样抛错且不带 `code`，交给 `normalizeApiFailure` 归类为 network。
+   * 超时由本函数自己施加：定时器包住整个往返，响应体读到一半卡住也算未返回。
    */
-  async function postCredentials(value: AuthCredentials): Promise<void> {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(value),
-    })
-
-    let payload: AuthEnvelope | null = null
+  async function postCredentials(value: AuthCredentials): Promise<string> {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), AUTH_REQUEST_TIMEOUT_MS)
 
     try {
-      payload = (await response.json()) as AuthEnvelope
-    } catch {
-      payload = null
-    }
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(value),
+        signal: controller.signal,
+      })
 
-    if (payload && response.ok && payload.code === 0) {
-      return
-    }
+      let payload: AuthEnvelope | null = null
 
-    throw Object.assign(new Error(typeof payload?.message === 'string' ? payload.message : ''), {
-      code: typeof payload?.code === 'number' ? payload.code : undefined,
-      data: payload?.data,
-    })
+      try {
+        payload = (await response.json()) as AuthEnvelope
+      } catch {
+        payload = null
+      }
+
+      if (payload && response.ok && payload.code === 0) {
+        return typeof payload.message === 'string' ? payload.message : ''
+      }
+
+      throw Object.assign(new Error(typeof payload?.message === 'string' ? payload.message : ''), {
+        code: typeof payload?.code === 'number' ? payload.code : undefined,
+        data: payload?.data,
+      })
+    } finally {
+      clearTimeout(timeout)
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -126,9 +147,18 @@ export function CredentialForm({
     setSubmitting(true)
 
     try {
-      await postCredentials(result.value)
-      onSuccess()
+      const message = await postCredentials(result.value)
+
+      if (!activeRef.current) {
+        return
+      }
+
+      onSuccess(message)
     } catch (error) {
+      if (!activeRef.current) {
+        return
+      }
+
       const failure = normalizeApiFailure(error)
 
       setFieldErrors(failure.fieldErrors)

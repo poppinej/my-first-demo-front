@@ -213,11 +213,13 @@ export type JsonBodyResult = { ok: true; value: unknown } | { ok: false; respons
  * 只接受 `application/json` 的请求体。
  *
  * 非 JSON 一律拒绝：契约要求状态变更接口不因携带 cookie 或其它编码而生效。
+ * 必须比对分号前的媒体类型：`text/plain; profile=application/json` 属 CORS
+ * 简单类型，子串匹配会让它绕过这道边界。
  */
 export async function readJsonBody(request: Request): Promise<JsonBodyResult> {
-  const contentType = request.headers.get('content-type')?.toLowerCase() ?? ''
+  const mediaType = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? ''
 
-  if (!contentType.includes('application/json')) {
+  if (mediaType !== 'application/json') {
     return { ok: false, response: toMockResponse(mockBadRequest('请求体必须是 application/json')) }
   }
 

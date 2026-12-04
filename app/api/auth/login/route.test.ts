@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest'
-import { GET, POST } from './route'
+import { DELETE, GET, PATCH, POST, PUT } from './route'
 
 const ENDPOINT = 'http://localhost:3000/api/auth/login'
 
@@ -194,6 +194,51 @@ describe('POST /api/auth/login 分支表', () => {
     const response = GET()
 
     expect(response.status).toBe(405)
+    expect(setCookies(response)).toEqual([])
+  })
+
+  it('PUT / PATCH / DELETE 也是 405 + 统一错误体且不下发 cookie', async () => {
+    process.env.AUTH_MOCK = '1'
+
+    for (const handler of [PUT, PATCH, DELETE]) {
+      const response = handler()
+      const body = (await response.json()) as Record<string, unknown>
+
+      expect(response.status).toBe(405)
+      expect(body).toMatchObject({ code: 40000 })
+      expect(setCookies(response)).toEqual([])
+    }
+  })
+
+  it('媒体类型带参数时仍接受', async () => {
+    process.env.AUTH_MOCK = '1'
+
+    const response = await POST(
+      new Request(ENDPOINT, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json; charset=utf-8' },
+        body: JSON.stringify(validCredentials),
+      }),
+    )
+
+    expect(response.status).toBe(200)
+  })
+
+  // `text/plain` 是 CORS 简单类型，子串匹配会让它绕过「只收 JSON」这道边界。
+  it('媒体类型只是把 application/json 写进参数时仍拒绝', async () => {
+    process.env.AUTH_MOCK = '1'
+
+    const response = await POST(
+      new Request(ENDPOINT, {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain; profile=application/json' },
+        body: JSON.stringify(validCredentials),
+      }),
+    )
+    const body = (await response.json()) as Record<string, unknown>
+
+    expect(response.status).toBe(400)
+    expect(body.code).toBe(40000)
     expect(setCookies(response)).toEqual([])
   })
 })

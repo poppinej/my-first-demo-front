@@ -69,13 +69,17 @@ describe('RegisterForm', () => {
     ])
   })
 
-  it('注册成功后跳转验证引导页', async () => {
-    stubJsonResponse({ code: 0, message: '注册成功', data: null })
+  it('注册成功后把响应 message 带到验证引导页', async () => {
+    stubJsonResponse({ code: 0, message: '请查收验证邮件', data: null })
     render(<RegisterForm />)
 
     fillAndSubmit('new@example.com')
 
-    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/verify'))
+    await waitFor(() =>
+      expect(pushMock).toHaveBeenCalledWith(
+        `/verify?message=${encodeURIComponent('请查收验证邮件')}`,
+      ),
+    )
   })
 
   it('已注册邮箱与全新邮箱呈现的文本完全一致，且不含可推断措辞', async () => {

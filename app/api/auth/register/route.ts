@@ -27,3 +27,13 @@ export async function POST(request: Request): Promise<Response> {
 export function GET(): Response {
   return toMockResponse(mockMethodNotAllowed())
 }
+
+/**
+ * 其余方法显式导出并复用 405 处理器。
+ *
+ * Next 对未导出的方法也回 405，但响应体为空；规格要求 405 带统一错误体，
+ * 因此不能依赖框架默认行为。
+ */
+export const PUT = GET
+export const PATCH = GET
+export const DELETE = GET

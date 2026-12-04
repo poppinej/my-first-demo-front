@@ -7,6 +7,9 @@ export const PASSWORD_MIN_LENGTH = 8
 /** 密码长度上限。 */
 export const PASSWORD_MAX_LENGTH = 64
 
+/** 客户端请求超时：超过即中止并归入网络失败，交给用户重试。 */
+export const AUTH_REQUEST_TIMEOUT_MS = 10_000
+
 /** 登录与注册共用的凭证输入。 */
 export interface AuthCredentials {
   email: string
@@ -28,6 +31,25 @@ export interface CredentialsValidation {
 
 /** 只要求「含 @ 与域名部分」，不追求完整 RFC 语法。 */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** 控制字符（含制表、换行、NUL）：URL 解析会剔除其中一部分，绕过 `//` 判定。 */
+const CONTROL_CHARACTERS = /[\u0000-\u001F\u007F]/
+
+/** 仅用于解析 `next` 的占位 origin，判断解析结果是否仍留在站内。 */
+const NEXT_PATH_ORIGIN = 'http://next-path.invalid'
+
+/**
+ * 白名单之后的兜底：按浏览器的方式解析一次，origin 必须仍是占位 origin。
+ *
+ * 解析抛错（理论上出现在非法输入上）同样视为站外。
+ */
+function staysOnSite(next: string): boolean {
+  try {
+    return new URL(next, NEXT_PATH_ORIGIN).origin === NEXT_PATH_ORIGIN
+  } catch {
+    return false
+  }
+}
 
 /**
  * 校验邮箱与密码，并返回去除首尾空白后的邮箱。
@@ -65,7 +87,8 @@ export function validateCredentials(input: AuthCredentials): CredentialsValidati
  * 把 `next` 查询参数解析成可跳转的站内路径，不合法一律回落 `/`。
  *
  * 只接受单个前导斜杠的站内路径：`//` 会被浏览器当作协议相对地址，
- * 反斜杠与 `://` 则可能被解析成外站。
+ * 反斜杠与 `://` 则可能被解析成外站。控制字符同样拒绝：URL 解析器会先
+ * 剥掉制表与换行，`/\n/evil.com` 因此等价于 `//evil.com`。
  */
 export function resolveNextPath(next?: string | null): string {
   if (!next) {
@@ -80,7 +103,11 @@ export function resolveNextPath(next?: string | null): string {
     return '/'
   }
 
-  return next
+  if (CONTROL_CHARACTERS.test(next)) {
+    return '/'
+  }
+
+  return staysOnSite(next) ? next : '/'
 }
 
 /** 失败分类：决定页面接下来做什么，与展示哪段文案无关。 */
@@ -153,7 +180,8 @@ export function normalizeApiFailure(error: unknown): AuthFormFailure {
     return {
       kind: 'invalid',
       fieldErrors,
-      formError: unmapped.length > 0 ? unmapped.join('；') : message,
+      // 未匹配字段只能追加：规格要求任一失败响应都原样展示顶层 message。
+      formError: [message, ...unmapped].filter(Boolean).join('；'),
       lockRemaining: 0,
     }
   }
