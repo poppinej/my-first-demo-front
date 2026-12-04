@@ -1,3 +1,6 @@
+import { Suspense } from 'react'
+
+import { LoginNotice } from '@/components/auth/login-notice'
 import AiEntry from '@/components/home/ai-entry'
 import CityTopicFilter from '@/components/home/city-topic-filter'
 import { CITIES, TOPICS, isKnownValue } from '@/components/home/filter-options'
@@ -41,6 +44,14 @@ export default async function HomePage({
         hotPosts={<HotPosts city={city} topic={topic} />}
         topAttractions={<TopAttractions city={city} topic={topic} />}
       />
+
+      {/* 登录成功提示读查询参数，必须包在 Suspense 里，避免整页退化为动态渲染阻塞。 */}
+      <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+        <Suspense fallback={null}>
+          <LoginNotice />
+        </Suspense>
+      </div>
+
       <AiEntry />
     </>
   )
