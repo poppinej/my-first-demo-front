@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 
+import { AccountBar } from '@/components/auth/account-bar'
 import { LoginNotice } from '@/components/auth/login-notice'
 import AiEntry from '@/components/home/ai-entry'
 import CityTopicFilter from '@/components/home/city-topic-filter'
@@ -10,6 +11,7 @@ import HotPosts from '@/components/home/hot-posts'
 import OpsCards from '@/components/home/ops-cards'
 import PlatformNav from '@/components/home/platform-nav'
 import TopAttractions from '@/components/home/top-attractions'
+import { getCurrentUser } from '@/lib/session'
 
 /** 取单值查询参数：数组取首项，空白字符串视为未提供，避免拼接空参数。 */
 function pickParam(value: string | string[] | undefined): string | undefined {
@@ -33,9 +35,12 @@ export default async function HomePage({
   const topicParam = pickParam(params.topic)
   const city = isKnownValue(cityParam, CITIES) ? cityParam : undefined
   const topic = isKnownValue(topicParam, TOPICS) ? topicParam : undefined
+  const user = await getCurrentUser()
 
   return (
     <>
+      <AccountBar user={user} nextPath="/" />
+
       <HomeShell
         hero={<Hero />}
         platformNav={<PlatformNav />}

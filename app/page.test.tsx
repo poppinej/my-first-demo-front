@@ -7,6 +7,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
+// 会话读取依赖 next/headers 的 cookies()，单元测试直接按未登录注入。
+vi.mock('@/lib/session', () => ({
+  getCurrentUser: vi.fn(async () => null),
+}))
+
 vi.mock('@/components/home/hero', () => ({
   default: () => <div data-testid="hero-stub" />,
 }))

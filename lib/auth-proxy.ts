@@ -60,10 +60,15 @@ export async function forwardAuthRequest(request: Request, path: string): Promis
   }
 
   try {
+    // GET/HEAD 不能带上 body：真实 fetch 会直接抛 TypeError，被下面当成上游故障
+    // 降级成 502，`/api/auth/me` 就会恒定不可用。
+    const requestBody =
+      request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.text()
+
     const upstream = await fetch(`${BACKEND_URL}${path}`, {
       method: request.method,
       headers,
-      body: await request.text(),
+      body: requestBody,
       cache: 'no-store',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })

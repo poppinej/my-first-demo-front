@@ -1,3 +1,5 @@
+import { methodNotAllowed } from '@/lib/http'
+
 /** mock 端点的唯一开关变量与唯一开启取值。 */
 const AUTH_MOCK_ENV = 'AUTH_MOCK'
 
@@ -43,9 +45,14 @@ export function mockBadRequest(message: string): MockResponsePayload {
   return { status: 400, body: envelope(40000, message), cookies: [] }
 }
 
-/** 只接受 POST：GET 等查询式请求不得修改任何状态。 */
-export function mockMethodNotAllowed(): MockResponsePayload {
-  return { status: 405, body: envelope(40000, '仅支持 POST 请求'), cookies: [] }
+/**
+ * 只接受 POST：GET 等查询式请求不得修改任何状态。
+ *
+ * 复用统一的 405 处理器，但错误码仍为历史约定的 `40000`：mock 端点不参与
+ * 真实端点的 `40500` 口径，改动会破坏既有契约。
+ */
+export function mockMethodNotAllowed(): Response {
+  return methodNotAllowed('仅支持 POST 请求', 40000)
 }
 
 function serializeCookie(options: {

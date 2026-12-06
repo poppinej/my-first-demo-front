@@ -80,6 +80,22 @@ describe('forwardAuthRequest', () => {
     expect(setCookies(response)).toEqual([])
   })
 
+  it('上游超时降级 502/50200、固定文案且不下发 cookie', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(
+      new DOMException('The operation was aborted due to timeout', 'TimeoutError'),
+    )
+
+    const response = await forwardAuthRequest(
+      postRequest({ cookie: 'refresh_token=old' }),
+      '/api/auth/refresh',
+    )
+    const body = (await response.json()) as Record<string, unknown>
+
+    expect(response.status).toBe(502)
+    expect(body).toMatchObject({ code: 50200, data: null, message: UPSTREAM_UNAVAILABLE_MESSAGE })
+    expect(setCookies(response)).toEqual([])
+  })
+
   it('上游响应体读取失败时同样降级为 502/50200，且不透传 cookie', async () => {
     const broken = new Response(null, { status: 200 })
     broken.headers.append('set-cookie', 'auth_token=leaky; Path=/; HttpOnly')
@@ -112,5 +128,36 @@ describe('forwardAuthRequest', () => {
     expect(forwarded.get('content-type')).toBe('application/json')
     expect(forwarded.get('x-forwarded-proto')).toBe('https')
     expect(forwarded.get('cookie')).toBe('auth_token=abc')
+  })
+
+  /**
+   * 回归：GET 转发不能带 body。
+   *
+   * 真实 fetch 对 GET/HEAD 携带 body 直接抛 TypeError，被 catch 吃掉后
+   * `/api/auth/me` 会恒定返回 502；单测 mock 掉 fetch 时看不到，必须断言 init。
+   */
+  it('GET 转发不向上游发送 body', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('{"code":40100}', { status: 401 }))
+
+    await forwardAuthRequest(new Request('http://localhost:3000/api/auth/me'), '/api/auth/me')
+
+    const [, init] = fetchSpy.mock.calls[0] as [string | URL, RequestInit]
+
+    expect(init.method).toBe('GET')
+    expect(init.body).toBeUndefined()
+  })
+
+  it('POST 原样转发请求体', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('{"code":0}', { status: 200 }))
+
+    await forwardAuthRequest(postRequest(), '/api/auth/login')
+
+    const [, init] = fetchSpy.mock.calls[0] as [string | URL, RequestInit]
+
+    expect(init.body).toBe(JSON.stringify({ email: 'user@example.com', password: 'password123' }))
   })
 })

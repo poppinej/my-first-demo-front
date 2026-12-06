@@ -27,7 +27,7 @@ export async function POST(request: Request): Promise<Response> {
 
 /** 查询式请求不生效：不下发 cookie，也不修改任何状态。 */
 export function GET(): Response {
-  return toMockResponse(mockMethodNotAllowed())
+  return mockMethodNotAllowed()
 }
 
 /**

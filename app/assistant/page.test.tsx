@@ -1,135 +1,98 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import AssistantPage, { MAX_INPUT_HEIGHT, MAX_INPUT_LENGTH, PLACEHOLDER_REPLY } from './page'
+const cookieState = vi.hoisted(() => ({ token: undefined as string | undefined }))
+const redirectState = vi.hoisted(() => ({ urls: [] as string[] }))
 
-const scrollIntoViewMock = vi.fn()
-const fetchMock = vi.fn()
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      name === 'auth_token' && cookieState.token ? { name, value: cookieState.token } : undefined,
+  }),
+}))
 
-function typeAndSend(text: string) {
-  fireEvent.change(screen.getByLabelText('输入消息'), { target: { value: text } })
-  fireEvent.click(screen.getByRole('button', { name: '发送' }))
+vi.mock('next/navigation', () => ({
+  redirect: (url: string) => {
+    redirectState.urls.push(url)
+    throw new Error(`NEXT_REDIRECT:${url}`)
+  },
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}))
+
+import AssistantPage from './page'
+
+const LOGIN_REDIRECT = '/login?next=%2Fassistant'
+
+const USER = {
+  id: 'user-1',
+  email: 'traveler@example.com',
+  nickname: null,
+  status: 'active',
+  createdAt: '2026-12-01T00:00:00.000Z',
 }
 
-describe('AssistantPage', () => {
-  beforeEach(() => {
-    scrollIntoViewMock.mockClear()
-    fetchMock.mockClear()
-    Element.prototype.scrollIntoView = scrollIntoViewMock
-    vi.stubGlobal('fetch', fetchMock)
+function meResponse(status: number, data: unknown = null): Response {
+  return new Response(
+    JSON.stringify({ code: status === 200 ? 0 : status * 100, message: '判定结果', data }),
+    { status },
+  )
+}
+
+/** 断言页面抛出 NEXT_REDIRECT 且目标唯一：防止先渲染内容再重定向。 */
+async function expectLoginRedirect(): Promise<void> {
+  await expect(AssistantPage()).rejects.toThrow(`NEXT_REDIRECT:${LOGIN_REDIRECT}`)
+  expect(redirectState.urls).toEqual([LOGIN_REDIRECT])
+}
+
+describe('AssistantPage 服务端门禁', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    cookieState.token = undefined
+    redirectState.urls = []
   })
 
-  it('渲染标题、消息列表区与底部输入区', () => {
-    render(<AssistantPage />)
+  it('无 auth_token 时不请求 /me，直接重定向登录页', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
 
-    expect(screen.getByRole('heading', { name: 'AI 助手' })).toBeInTheDocument()
-    const log = screen.getByRole('log', { name: '对话消息' })
-    expect(log).toBeEmptyDOMElement()
-    expect(log).toHaveAttribute('aria-live', 'polite')
+    await expectLoginRedirect()
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it.each([401, 403, 423, 502])('/me 返回 %i 时重定向登录页', async (status) => {
+    cookieState.token = 'access-abc'
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(meResponse(status))
+
+    await expectLoginRedirect()
+  })
+
+  it('凭证有效时渲染对话界面，不发生重定向', async () => {
+    cookieState.token = 'access-abc'
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(meResponse(200, USER))
+
+    render(await AssistantPage())
+
+    expect(redirectState.urls).toEqual([])
+    expect(screen.getByRole('heading', { level: 1, name: 'AI 助手' })).toBeInTheDocument()
+    expect(screen.getByRole('log', { name: '对话消息' })).toBeInTheDocument()
     expect(screen.getByLabelText('输入消息')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '发送' })).toBeInTheDocument()
+
+    // 视口高度由页面 wrapper 持有：账户区与对话区合计恰好一屏，不出现纵向溢出。
+    const wrapper = screen.getByRole('navigation', { name: '账户' }).parentElement as HTMLElement
+    expect(wrapper.className).toContain('h-dvh')
+    expect(wrapper.className).toContain('flex-col')
   })
 
-  it('发送消息后追加用户消息与占位应答，清空输入并滚动到最新', () => {
-    render(<AssistantPage />)
+  it('已登录时账户区显示邮箱本地部分与退出按钮', async () => {
+    cookieState.token = 'access-abc'
 
-    typeAndSend('hi')
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(meResponse(200, USER))
 
-    const log = screen.getByRole('log', { name: '对话消息' })
-    expect(within(log).getByText('hi')).toBeInTheDocument()
-    expect(within(log).getByText(PLACEHOLDER_REPLY)).toBeInTheDocument()
-    expect(screen.getByLabelText('输入消息')).toHaveValue('')
-    expect(scrollIntoViewMock).toHaveBeenCalled()
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
+    render(await AssistantPage())
 
-  it('空白消息不发送，也不产生占位应答', () => {
-    render(<AssistantPage />)
-
-    typeAndSend('   ')
-
-    const log = screen.getByRole('log', { name: '对话消息' })
-    expect(log).toBeEmptyDOMElement()
-    expect(scrollIntoViewMock).not.toHaveBeenCalled()
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it('输入框限制 500 字符且已输入内容可正常发送', () => {
-    render(<AssistantPage />)
-
-    const input = screen.getByLabelText('输入消息')
-    expect(input).toHaveAttribute('maxLength', String(MAX_INPUT_LENGTH))
-
-    const longText = 'a'.repeat(MAX_INPUT_LENGTH)
-    typeAndSend(longText)
-
-    const log = screen.getByRole('log', { name: '对话消息' })
-    expect(within(log).getByText(longText)).toBeInTheDocument()
-    expect(within(log).getByText(PLACEHOLDER_REPLY)).toBeInTheDocument()
-  })
-
-  it('页头提供返回首页链接', () => {
-    render(<AssistantPage />)
-
-    expect(screen.getByRole('link', { name: '返回首页' })).toHaveAttribute('href', '/')
-  })
-
-  it('布局为列表区自适应滚动、输入区贴底', () => {
-    render(<AssistantPage />)
-
-    const log = screen.getByRole('log', { name: '对话消息' })
-    const listRegion = log.parentElement as HTMLElement
-    expect(listRegion.className).toContain('flex-1')
-    expect(listRegion.className).toContain('overflow-y-auto')
-
-    const footer = screen.getByRole('button', { name: '发送' }).closest('footer')
-    expect(footer).not.toBeNull()
-
-    const root = footer?.parentElement as HTMLElement
-    expect(root.className).toContain('flex-col')
-    expect(root.className).toContain('h-dvh')
-  })
-
-  it('输入区为多行控件并随内容自动增高，达到上限后停止增高', () => {
-    render(<AssistantPage />)
-
-    const input = screen.getByLabelText('输入消息') as HTMLTextAreaElement
-    expect(input.tagName).toBe('TEXTAREA')
-
-    Object.defineProperty(input, 'scrollHeight', { configurable: true, value: 96 })
-    fireEvent.change(input, { target: { value: '第一行\n第二行\n第三行' } })
-    expect(input.style.height).toBe('96px')
-
-    Object.defineProperty(input, 'scrollHeight', { configurable: true, value: 400 })
-    fireEvent.change(input, { target: { value: '一\n二\n三\n四\n五\n六\n七' } })
-    expect(input.style.height).toBe(`${MAX_INPUT_HEIGHT}px`)
-  })
-
-  it('Enter 发送，Shift+Enter 只换行不发送', () => {
-    render(<AssistantPage />)
-
-    const input = screen.getByLabelText('输入消息')
-    fireEvent.change(input, { target: { value: 'enter 发送' } })
-    fireEvent.keyDown(input, { key: 'Enter' })
-
-    const log = screen.getByRole('log', { name: '对话消息' })
-    expect(within(log).getByText('enter 发送')).toBeInTheDocument()
-    expect(within(log).getByText(PLACEHOLDER_REPLY)).toBeInTheDocument()
-
-    fireEvent.change(input, { target: { value: '不发送' } })
-    fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })
-
-    expect(input).toHaveValue('不发送')
-    expect(within(log).getAllByText(PLACEHOLDER_REPLY)).toHaveLength(1)
-  })
-
-  it('输入法组合状态下 Enter 不发送', () => {
-    render(<AssistantPage />)
-
-    const input = screen.getByLabelText('输入消息')
-    fireEvent.change(input, { target: { value: '组合中' } })
-    fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
-
-    expect(screen.getByRole('log', { name: '对话消息' })).toBeEmptyDOMElement()
+    expect(screen.getByText('traveler')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '退出' })).toBeInTheDocument()
   })
 })
