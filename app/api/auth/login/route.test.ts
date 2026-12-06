@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DELETE, GET, PATCH, POST, PUT } from './route'
 
 const ENDPOINT = 'http://localhost:3000/api/auth/login'
@@ -30,6 +30,8 @@ describe('POST /api/auth/login（mock 端点）', () => {
   const originalMockFlag = process.env.AUTH_MOCK
 
   afterEach(() => {
+    vi.restoreAllMocks()
+
     if (originalMockFlag === undefined) {
       delete process.env.AUTH_MOCK
     } else {
@@ -37,14 +39,44 @@ describe('POST /api/auth/login（mock 端点）', () => {
     }
   })
 
-  it('未开启 mock 时返回 404 与统一错误体，且不下发 cookie', async () => {
+  it('未开启 mock 时把请求转发到 BACKEND_URL，并携带浏览器 Cookie', async () => {
     delete process.env.AUTH_MOCK
 
-    const response = await POST(jsonRequest(validCredentials))
+    const upstream = new Response(JSON.stringify({ code: 0, message: '登录成功', data: null }), {
+      status: 200,
+    })
+    upstream.headers.append('content-type', 'application/json')
+    upstream.headers.append('set-cookie', 'auth_token=upstream-access; Path=/; HttpOnly')
+    upstream.headers.append(
+      'set-cookie',
+      'refresh_token=upstream-refresh; Path=/api/auth/refresh; HttpOnly',
+    )
 
-    expect(response.status).toBe(404)
-    await expect(response.json()).resolves.toMatchObject({ code: 40400 })
-    expect(setCookies(response)).toEqual([])
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(upstream)
+
+    const response = await POST(
+      new Request(ENDPOINT, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie: 'auth_token=browser-token' },
+        body: JSON.stringify(validCredentials),
+      }),
+    )
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    const [url, init] = fetchSpy.mock.calls[0] as [string | URL, RequestInit]
+
+    expect(String(url)).toBe('http://localhost:8081/api/auth/login')
+    expect(new Headers(init.headers).get('cookie')).toBe('auth_token=browser-token')
+
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toMatchObject({ code: 0 })
+
+    const cookies = setCookies(response)
+
+    expect(cookies).toHaveLength(2)
+    expect(cookies).toContainEqual(expect.stringContaining('auth_token=upstream-access'))
+    expect(cookies).toContainEqual(expect.stringContaining('refresh_token=upstream-refresh'))
   })
 
   it('开启 mock 时合法请求返回 200 且 code=0', async () => {
@@ -78,6 +110,25 @@ describe('POST /api/auth/login（mock 端点）', () => {
 
     for (const cookie of cookies) {
       expect(cookie).not.toContain('Secure')
+    }
+  })
+
+  it('X-Forwarded-Proto 为 https 时两枚 cookie 带 Secure', async () => {
+    process.env.AUTH_MOCK = '1'
+
+    const response = await POST(
+      new Request(ENDPOINT, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-proto': 'https' },
+        body: JSON.stringify(validCredentials),
+      }),
+    )
+    const cookies = setCookies(response)
+
+    expect(cookies).toHaveLength(2)
+
+    for (const cookie of cookies) {
+      expect(cookie).toContain('Secure')
     }
   })
 

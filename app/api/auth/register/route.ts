@@ -1,17 +1,17 @@
 import {
   isMockEnabled,
-  mockDisabled,
   mockMethodNotAllowed,
   readJsonBody,
   resolveRegister,
   toMockResponse,
 } from '@/lib/auth-mock'
+import { forwardAuthRequest } from '@/lib/auth-proxy'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: Request): Promise<Response> {
   if (!isMockEnabled()) {
-    return toMockResponse(mockDisabled())
+    return forwardAuthRequest(request, '/api/auth/register')
   }
 
   const parsed = await readJsonBody(request)
@@ -20,7 +20,9 @@ export async function POST(request: Request): Promise<Response> {
     return parsed.response
   }
 
-  return toMockResponse(resolveRegister(parsed.value, request.url))
+  return toMockResponse(
+    resolveRegister(parsed.value, request.url, request.headers.get('x-forwarded-proto')),
+  )
 }
 
 /** 查询式请求不生效：不下发 cookie，也不修改任何状态。 */

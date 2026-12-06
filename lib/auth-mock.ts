@@ -38,11 +38,6 @@ function envelope(code: number, message: string, data: unknown = null): MockEnve
   return { code, message, data }
 }
 
-/** 未开启 mock：按「端点不存在」处理，而不是放行。 */
-export function mockDisabled(): MockResponsePayload {
-  return { status: 404, body: envelope(40400, '未启用 mock 端点'), cookies: [] }
-}
-
 /** 请求体不是 JSON 或不合法。 */
 export function mockBadRequest(message: string): MockResponsePayload {
   return { status: 400, body: envelope(40000, message), cookies: [] }
@@ -76,12 +71,28 @@ function serializeCookie(options: {
 }
 
 /**
+ * 判定一次请求是否应当带 `Secure`。
+ *
+ * 顺序固定为「`X-Forwarded-Proto` → 请求协议 → 默认 http」：反向代理后
+ * 内部一跳永远是 http，只看 `request.url` 会让生产环境静默丢 `Secure`。
+ */
+function isSecureRequest(requestUrl: string, forwardedProto?: string | null): boolean {
+  const firstHop = forwardedProto?.split(',')[0]?.trim().toLowerCase()
+
+  if (firstHop) {
+    return firstHop === 'https'
+  }
+
+  return requestUrl.startsWith('https://')
+}
+
+/**
  * 构造两枚 cookie：access 作用于整站，refresh 只作用于续期端点。
  *
- * `Secure` 按请求协议决定：本地 `http://` 下加上会被浏览器直接丢弃。
+ * `Secure` 按上述顺序判定：本地 `http://` 下加上会被浏览器直接丢弃。
  */
-export function buildAuthCookies(requestUrl: string): string[] {
-  const secure = requestUrl.startsWith('https://')
+export function buildAuthCookies(requestUrl: string, forwardedProto?: string | null): string[] {
+  const secure = isSecureRequest(requestUrl, forwardedProto)
   const nonce = globalThis.crypto.randomUUID()
 
   return [
@@ -103,8 +114,16 @@ export function buildAuthCookies(requestUrl: string): string[] {
 }
 
 /** 带两枚 cookie 的成功响应。 */
-export function mockSuccess(requestUrl: string, message: string): MockResponsePayload {
-  return { status: 200, body: envelope(0, message), cookies: buildAuthCookies(requestUrl) }
+export function mockSuccess(
+  requestUrl: string,
+  message: string,
+  forwardedProto?: string | null,
+): MockResponsePayload {
+  return {
+    status: 200,
+    body: envelope(0, message),
+    cookies: buildAuthCookies(requestUrl, forwardedProto),
+  }
 }
 
 interface Credentials {
@@ -130,7 +149,11 @@ function readCredentials(input: unknown): Credentials | null {
  * 顺序对齐契约的状态判定：参数校验 → 锁定 → 未验证 → 凭证错误 → 成功。
  * 失败分支一律不下发 cookie，也不下发清除型 `Set-Cookie`。
  */
-export function resolveLogin(input: unknown, requestUrl: string): MockResponsePayload {
+export function resolveLogin(
+  input: unknown,
+  requestUrl: string,
+  forwardedProto?: string | null,
+): MockResponsePayload {
   const credentials = readCredentials(input)
 
   if (!credentials) {
@@ -167,7 +190,7 @@ export function resolveLogin(input: unknown, requestUrl: string): MockResponsePa
     return { status: 401, body: envelope(40100, '邮箱或密码不正确'), cookies: [] }
   }
 
-  return mockSuccess(requestUrl, '登录成功')
+  return mockSuccess(requestUrl, '登录成功', forwardedProto)
 }
 
 /**
@@ -175,7 +198,11 @@ export function resolveLogin(input: unknown, requestUrl: string): MockResponsePa
  *
  * 抗枚举：无论邮箱是否已存在都返回同一成功响应，没有任何「已注册」分支。
  */
-export function resolveRegister(input: unknown, requestUrl: string): MockResponsePayload {
+export function resolveRegister(
+  input: unknown,
+  requestUrl: string,
+  forwardedProto?: string | null,
+): MockResponsePayload {
   const credentials = readCredentials(input)
 
   if (!credentials) {
@@ -192,7 +219,7 @@ export function resolveRegister(input: unknown, requestUrl: string): MockRespons
     }
   }
 
-  return mockSuccess(requestUrl, '注册成功')
+  return mockSuccess(requestUrl, '注册成功', forwardedProto)
 }
 
 /** 把 mock 载荷落成 HTTP 响应：多个 `Set-Cookie` 逐个 append。 */
