@@ -1,12 +1,31 @@
+import type { components } from './api-schema'
+
 /** 后端地址只在此处读取，业务代码不得出现后端地址字面量。 */
 export const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:8081'
 
-/** 后端统一响应体：`code` 为 0 表示成功，4xxxx 客户端错误，5xxxx 服务端错误。 */
-export interface ApiEnvelope<T> {
-  code: number
-  message: string
-  data: T
-}
+/**
+ * 契约中的单个 schema。
+ *
+ * 所有代表后端形状的类型都经此别名派生，字段名只在 `api-schema.d.ts` 里出现一次：
+ * 后端改名后重新生成，引用旧字段的代码即在类型检查阶段报错。
+ */
+export type Schema<K extends keyof components['schemas']> = components['schemas'][K]
+
+/**
+ * 契约中的 `data` 载荷。
+ *
+ * springdoc 无法从 `record` 推断必填，生成的属性全部可空；后端实际总是下发这些字段，
+ * 因此用 `Required` 复原必填语义。它只去掉 `?`，不罗列字段，改名检测不受影响。
+ */
+export type Payload<K extends keyof components['schemas']> = Required<Schema<K>>
+
+/**
+ * 后端统一响应体：`code` 为 0 表示成功，4xxxx 客户端错误，5xxxx 服务端错误。
+ *
+ * 字段名取自契约的 `ApiResponseVoid`，只把 `data` 换成调用方声明的载荷；
+ * 契约里每个具体信封各自成 schema，这里需要的是可复用的泛型形态。
+ */
+export type ApiEnvelope<T> = Omit<Schema<'ApiResponseVoid'>, 'data'> & { data: T }
 
 /** 前端统一错误：把网络错误、HTTP 错误码与业务错误码归一化成同一种异常。 */
 export class ApiError extends Error {
@@ -20,37 +39,19 @@ export class ApiError extends Error {
 }
 
 /** 后端健康检查载荷。 */
-export interface HealthStatus {
-  status: string
-  app: string
-  version: string
-}
+export type HealthStatus = Payload<'HealthStatus'>
 
 /** 首页运营卡片（后端已过滤下架、按序裁剪）。 */
-export interface OpsCard {
-  id: string
-  title: string
-  imageUrl: string
-  linkUrl: string
-}
+export type OpsCard = Payload<'OpsCardDTO'>
 
 /** 首页热门帖子摘要（后端已按时间窗口与筛选条件裁剪，只下发展示字段）。 */
-export interface HotPostSummary {
-  id: string
-  title: string
-  source: 'reddit' | 'youtube'
-  heatScore: number
-  url: string
-}
+export type HotPostSummary = Payload<'PostSummaryDTO'>
 
 /** 首页热门景点摘要（后端已按评分降序裁剪，只下发展示字段）。 */
-export interface AttractionSummary {
-  id: string
-  name: string
-  imageUrl: string
-  rating: number
-  url: string
-}
+export type AttractionSummary = Payload<'AttractionSummaryDTO'>
+
+/** 当前登录用户（`/api/auth/me` 成功响应的 `data`）。 */
+export type AuthUserResponse = Payload<'AuthUserResponse'>
 
 const TIMEOUT_MS = 5000
 

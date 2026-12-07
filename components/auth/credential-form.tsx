@@ -12,6 +12,7 @@ import {
   type AuthCredentials,
   type AuthFieldErrors,
 } from '@/lib/auth-form'
+import type { ApiEnvelope } from '@/lib/http'
 import { rememberVerifyEmail } from '@/lib/verify-context'
 
 /** 403 后邮箱验证引导页。 */
@@ -28,13 +29,6 @@ export interface CredentialFormProps {
   submitLabel: string
   /** 成功后的去向；失败分流由本组件统一处理。收到的参数是响应体的 `message` 与规范化后的邮箱。 */
   onSuccess: (message: string, email: string) => void
-}
-
-/** 带 `code`/`data` 的失败载体：与 `normalizeApiFailure` 的输入约定一致。 */
-interface AuthEnvelope {
-  code?: unknown
-  message?: unknown
-  data?: unknown
 }
 
 /**
@@ -109,10 +103,10 @@ export function CredentialForm({
         signal: controller.signal,
       })
 
-      let payload: AuthEnvelope | null = null
+      let payload: ApiEnvelope | null = null
 
       try {
-        payload = (await response.json()) as AuthEnvelope
+        payload = (await response.json()) as ApiEnvelope
       } catch {
         payload = null
       }

@@ -1,12 +1,13 @@
 import { cookies } from 'next/headers'
 
-import { BACKEND_URL, type ApiEnvelope } from '@/lib/api'
+import { BACKEND_URL, type ApiEnvelope, type AuthUserResponse } from '@/lib/api'
 
-/** 可展示的会话用户：只保留账户区需要的字段，状态字段不外泄。 */
-export interface SessionUser {
-  id: string
-  email: string
-}
+/**
+ * 可展示的会话用户：只保留账户区需要的字段，状态字段不外泄。
+ *
+ * 字段名来自契约，`Pick` 只决定裁掉哪些：后端改掉 `id`/`email` 时这里会直接报错。
+ */
+export type SessionUser = Required<Pick<AuthUserResponse, 'id' | 'email'>>
 
 const ACCESS_COOKIE = 'auth_token'
 const TIMEOUT_MS = 5000

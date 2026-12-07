@@ -1,3 +1,5 @@
+import type { Schema } from '@/lib/api'
+
 /** 邮箱长度上限（与 RFC 5321 的地址长度上限一致）。 */
 export const EMAIL_MAX_LENGTH = 254
 
@@ -10,11 +12,8 @@ export const PASSWORD_MAX_LENGTH = 64
 /** 客户端请求超时：超过即中止并归入网络失败，交给用户重试。 */
 export const AUTH_REQUEST_TIMEOUT_MS = 10_000
 
-/** 登录与注册共用的凭证输入。 */
-export interface AuthCredentials {
-  email: string
-  password: string
-}
+/** 登录与注册共用的凭证输入。字段名取自契约的 `AuthCredentialsRequest`。 */
+export type AuthCredentials = Schema<'AuthCredentialsRequest'>
 
 /** 字段级错误：键为输入项名称，值为就地展示的提示。 */
 export interface AuthFieldErrors {

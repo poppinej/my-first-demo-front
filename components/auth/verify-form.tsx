@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AUTH_REQUEST_TIMEOUT_MS, normalizeApiFailure } from '@/lib/auth-form'
+import type { ApiEnvelope } from '@/lib/http'
 import { CODE_LENGTH, RESEND_COOLDOWN_SECONDS } from '@/lib/verification'
 import { takeVerifyEmail } from '@/lib/verify-context'
 import { validateVerificationInput, type VerificationFieldErrors } from '@/lib/verify-form'
@@ -22,13 +23,6 @@ const LOGIN_VERIFIED_PATH = '/login?verified=1'
 
 const CONFIRM_ENDPOINT = '/api/auth/verify/confirm'
 const RESEND_ENDPOINT = '/api/auth/verify/resend'
-
-/** 带 `code`/`data` 的失败载体：与 `normalizeApiFailure` 的输入约定一致。 */
-interface AuthEnvelope {
-  code?: unknown
-  message?: unknown
-  data?: unknown
-}
 
 /** 上下文不订阅外部变化：只需要在首次读取时消费一次。 */
 function subscribeToNothing(): () => void {
@@ -124,10 +118,10 @@ export function VerifyForm() {
         signal: controller.signal,
       })
 
-      let payload: AuthEnvelope | null = null
+      let payload: ApiEnvelope | null = null
 
       try {
-        payload = (await response.json()) as AuthEnvelope
+        payload = (await response.json()) as ApiEnvelope
       } catch {
         payload = null
       }

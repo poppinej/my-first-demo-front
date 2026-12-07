@@ -1,9 +1,7 @@
-/** 统一响应体：与后端约定一致，`code` 为 0 表示成功。 */
-export interface ApiEnvelope {
-  code: number
-  message: string
-  data: unknown
-}
+import type { ApiEnvelope as ContractEnvelope } from '@/lib/api'
+
+/** 统一响应体：字段名由契约派生；构造错误体时 `data` 只占位，故取 `unknown`。 */
+export type ApiEnvelope = ContractEnvelope<unknown>
 
 /** 405 的默认错误码：对齐后端 `ErrorCode.METHOD_NOT_ALLOWED`。 */
 export const METHOD_NOT_ALLOWED_CODE = 40500
