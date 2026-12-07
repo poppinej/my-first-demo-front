@@ -12,6 +12,7 @@ import {
   type AuthCredentials,
   type AuthFieldErrors,
 } from '@/lib/auth-form'
+import { rememberVerifyEmail } from '@/lib/verify-context'
 
 /** 403 后邮箱验证引导页。 */
 const VERIFY_PATH = '/verify'
@@ -25,8 +26,8 @@ export interface CredentialFormProps {
   passwordAutoComplete: 'current-password' | 'new-password'
   /** 提交按钮文案，表单的可访问名称也取它。 */
   submitLabel: string
-  /** 成功后的去向；失败分流由本组件统一处理。收到的参数是响应体的 `message`。 */
-  onSuccess: (message: string) => void
+  /** 成功后的去向；失败分流由本组件统一处理。收到的参数是响应体的 `message` 与规范化后的邮箱。 */
+  onSuccess: (message: string, email: string) => void
 }
 
 /** 带 `code`/`data` 的失败载体：与 `normalizeApiFailure` 的输入约定一致。 */
@@ -153,7 +154,7 @@ export function CredentialForm({
         return
       }
 
-      onSuccess(message)
+      onSuccess(message, result.value.email)
     } catch (error) {
       if (!activeRef.current) {
         return
@@ -169,6 +170,8 @@ export function CredentialForm({
       }
 
       if (failure.kind === 'forbidden') {
+        // 邮箱只交给验证页（sessionStorage），不写地址栏也不写 cookie。
+        rememberVerifyEmail(result.value.email)
         router.push(VERIFY_PATH)
       }
     } finally {

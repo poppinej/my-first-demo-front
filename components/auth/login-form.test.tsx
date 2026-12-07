@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LoginForm } from './login-form'
 import { AUTH_REQUEST_TIMEOUT_MS } from '@/lib/auth-form'
+import { VERIFY_EMAIL_KEY } from '@/lib/verify-context'
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }))
 
@@ -44,6 +45,7 @@ describe('LoginForm 字段与传输', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     pushMock.mockClear()
+    sessionStorage.clear()
   })
 
   it('提供可访问名称，密码以遮蔽方式呈现且自动填充语义正确', () => {
@@ -120,6 +122,7 @@ describe('LoginForm 失败分支', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     pushMock.mockClear()
+    sessionStorage.clear()
   })
 
   it('401 不跳转、保留输入值并显示响应 message 原文', async () => {
@@ -164,7 +167,7 @@ describe('LoginForm 失败分支', () => {
     expect(pushMock).not.toHaveBeenCalled()
   })
 
-  it('403 跳转 /verify 且不清除任何 cookie', async () => {
+  it('403 把邮箱交给验证页并跳转 /verify，且不清除任何 cookie', async () => {
     document.cookie = 'probe=keep'
     stubJsonResponse({ code: 40300, message: '请先完成邮箱验证', data: null }, 403)
     render(<LoginForm />)
@@ -173,6 +176,7 @@ describe('LoginForm 失败分支', () => {
     submit()
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/verify'))
+    expect(sessionStorage.getItem(VERIFY_EMAIL_KEY)).toBe('user@example.com')
     expect(document.cookie).toContain('probe=keep')
   })
 

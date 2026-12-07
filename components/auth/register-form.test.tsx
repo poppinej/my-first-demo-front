@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RegisterForm } from './register-form'
+import { VERIFY_EMAIL_KEY } from '@/lib/verify-context'
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }))
 
@@ -28,6 +29,7 @@ describe('RegisterForm', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     pushMock.mockClear()
+    sessionStorage.clear()
   })
 
   it('只有邮箱与密码两个输入项，没有确认密码', () => {
@@ -69,17 +71,14 @@ describe('RegisterForm', () => {
     ])
   })
 
-  it('注册成功后把响应 message 带到验证引导页', async () => {
+  it('注册成功后把邮箱交给验证页并带上响应 message', async () => {
     stubJsonResponse({ code: 0, message: '请查收验证邮件', data: null })
     render(<RegisterForm />)
 
     fillAndSubmit('new@example.com')
 
-    await waitFor(() =>
-      expect(pushMock).toHaveBeenCalledWith(
-        `/verify?message=${encodeURIComponent('请查收验证邮件')}`,
-      ),
-    )
+    await waitFor(() => expect(sessionStorage.getItem(VERIFY_EMAIL_KEY)).toBe('new@example.com'))
+    expect(pushMock).toHaveBeenCalledWith(`/verify?message=${encodeURIComponent('请查收验证邮件')}`)
   })
 
   it('已注册邮箱与全新邮箱呈现的文本完全一致，且不含可推断措辞', async () => {

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 
+import { VerifyForm } from '@/components/auth/verify-form'
+
 export const metadata: Metadata = {
   title: '验证邮箱',
 }
@@ -8,7 +10,7 @@ export const metadata: Metadata = {
 const STEPS = [
   '打开注册时填写的邮箱收件箱',
   '找到来自 WanderChina 的验证邮件',
-  '点击邮件中的验证链接完成验证',
+  '将邮件中的 6 位验证码填到下方完成验证',
 ]
 
 /** 只读一个查询参数：`?message=` 由注册成功后的跳转携带。 */
@@ -19,8 +21,8 @@ interface VerifyPageProps {
 /**
  * `/verify` 页面：注册成功与未验证邮箱登录被拦截后都会落到这里。
  *
- * 没有输入框、没有「重新发送」入口，也不显示任何账号信息。注册成功时服务端文案
- * 随 `?message=` 传来，页面原样展示——文案只能来自响应体，不能由前端自造。
+ * 服务端只负责说明与 `?message=` 文案；输入、提交与重发交给客户端表单。
+ * 邮箱由 sessionStorage 交接，不显示也不出现在地址栏。
  */
 export default async function VerifyPage({ searchParams }: VerifyPageProps = {}) {
   const params = (await searchParams) ?? {}
@@ -50,6 +52,8 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps = {})
       </ol>
 
       <p className="text-sm text-muted-foreground">完成验证后，回到首页重新登录即可。</p>
+
+      <VerifyForm />
     </section>
   )
 }

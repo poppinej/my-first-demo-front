@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 
 import { LoginForm } from '@/components/auth/login-form'
+import { VerifiedNotice } from '@/components/auth/verified-notice'
 
 export const metadata: Metadata = {
   title: '登录',
@@ -26,6 +28,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <h1 className="text-xl font-semibold">登录</h1>
         <p className="mt-1 text-sm text-muted-foreground">使用邮箱与密码登录</p>
       </div>
+
+      <Suspense fallback={null}>
+        <VerifiedNotice />
+      </Suspense>
 
       <LoginForm nextPath={next} />
     </section>

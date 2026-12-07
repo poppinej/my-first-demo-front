@@ -1,7 +1,12 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import AuthLayout from '../layout'
 import VerifyPage from './page'
+
+// 页面挂载了客户端表单，它依赖 App Router；单元测试里用最小桩代替真实路由器。
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}))
 
 /** 与真实路由一致：页面总是挂在 `(auth)` 布局里渲染。 */
 type SearchParams = Record<string, string | string[] | undefined>
@@ -13,11 +18,18 @@ async function renderVerifyPage(searchParams: SearchParams = {}) {
 }
 
 describe('VerifyPage', () => {
-  it('说明下一步动作并提供返回首页链接', async () => {
+  afterEach(() => {
+    sessionStorage.clear()
+  })
+
+  it('展示验证步骤、验证码输入、提交、重新发送与返回首页', async () => {
     await renderVerifyPage()
 
     expect(screen.getByRole('heading', { name: /验证/ })).toBeInTheDocument()
-    expect(screen.getByText(/验证邮件已发送/)).toBeInTheDocument()
+    expect(screen.getByRole('list')).toBeInTheDocument()
+    expect(screen.getByLabelText('验证码')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '验证' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '重新发送验证码' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '返回首页' })).toHaveAttribute('href', '/')
   })
 
@@ -39,20 +51,21 @@ describe('VerifyPage', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('不提供输入框与重新发送按钮', async () => {
+  it('缺少来源上下文时渲染空的邮箱输入项', async () => {
     await renderVerifyPage()
 
-    expect(document.querySelectorAll('input')).toHaveLength(0)
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    expect(screen.queryByText(/重新发送/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('邮箱')).toHaveValue('')
   })
 
   it('不暴露邮箱与账号状态', async () => {
     await renderVerifyPage()
 
     const text = document.body.textContent ?? ''
+    const location = `${window.location.pathname}${window.location.search}`
 
     expect(text).not.toContain('@')
     expect(text).not.toMatch(/locked|deleted|email_unverified/)
+    expect(location).not.toContain('@')
+    expect(location).not.toMatch(/locked|deleted|email_unverified/)
   })
 })
