@@ -180,6 +180,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail"];
+        put?: never;
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch: operations["update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -212,6 +244,18 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["PostSummaryDTO"][];
+            message?: string;
+        };
+        ApiResponsePostDetailResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["PostDetailResponse"];
+            message?: string;
+        };
+        ApiResponsePostPageResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["PostPageResponse"];
             message?: string;
         };
         ApiResponseVoid: {
@@ -250,6 +294,42 @@ export interface components {
             linkUrl?: string;
             title?: string;
         };
+        PostCreateRequest: {
+            content: string;
+            coverImage?: string;
+            status?: string;
+            tags?: string[];
+            title: string;
+        };
+        PostDetailResponse: {
+            authorId?: string;
+            content?: string;
+            coverImage?: string;
+            createdAt?: string;
+            id?: string;
+            publishedAt?: string;
+            status?: string;
+            tags?: string[];
+            title?: string;
+            updatedAt?: string;
+        };
+        PostListItemResponse: {
+            authorId?: string;
+            coverImage?: string;
+            id?: string;
+            publishedAt?: string;
+            tags?: string[];
+            title?: string;
+        };
+        PostPageResponse: {
+            items?: components["schemas"]["PostListItemResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         PostSummaryDTO: {
             /** Format: int32 */
             heatScore?: number;
@@ -257,6 +337,13 @@ export interface components {
             source?: string;
             title?: string;
             url?: string;
+        };
+        PostUpdateRequest: {
+            content?: string;
+            coverImage?: string;
+            status?: string;
+            tags?: string[];
+            title?: string;
         };
         VerificationConfirmRequest: {
             code: string;
@@ -557,6 +644,132 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListOpsCardDTO"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                tag?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePostPageResponse"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePostDetailResponse"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: {
+                auth_token?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePostDetailResponse"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: {
+                auth_token?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: {
+                auth_token?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePostDetailResponse"];
                 };
             };
         };
