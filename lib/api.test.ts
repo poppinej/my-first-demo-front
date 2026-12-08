@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, BACKEND_URL, getAttractions, getHealth, getHotPosts, getOpsCards } from './api'
+import {
+  ApiError,
+  BACKEND_URL,
+  getAttractions,
+  getHealth,
+  getHotPosts,
+  getOpsCards,
+  getPostDetail,
+  getPostList,
+} from './api'
 
 interface StubbedResponse {
   ok: boolean
@@ -201,5 +210,73 @@ describe('getAttractions', () => {
     expect(requestUrl).toBe(`${BACKEND_URL}/api/home/attractions`)
     expect(requestUrl).not.toContain('city=')
     expect(requestUrl).not.toContain('topic=')
+  })
+})
+
+describe('getPostList', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('默认请求第 1 页且固定每页 12 条', async () => {
+    const fetchMock = stubJsonResponse({
+      code: 0,
+      message: 'ok',
+      data: { items: [], total: 0, page: 1, size: 12 },
+    })
+
+    await getPostList()
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/posts?page=1&size=12`)
+  })
+
+  it('带页码与标签时按同一次请求拼接，标签为空则不拼', async () => {
+    const fetchMock = stubJsonResponse({
+      code: 0,
+      message: 'ok',
+      data: { items: [], total: 13, page: 2, size: 12 },
+    })
+
+    await getPostList({ page: 2, tag: 'city-walk' })
+    await getPostList({ page: 0 })
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/posts?page=2&size=12&tag=city-walk`)
+    expect(calls[1]?.[0]).toBe(`${BACKEND_URL}/api/posts?page=1&size=12`)
+  })
+})
+
+describe('getPostDetail', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('无凭证时不携带 cookie 头', async () => {
+    const fetchMock = stubJsonResponse({
+      code: 0,
+      message: 'ok',
+      data: { id: '42', title: '北京三日', content: '# 第一天', status: 'published' },
+    })
+
+    await getPostDetail('42')
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/posts/42`)
+    expect(calls[0]?.[1]?.headers).toBeUndefined()
+  })
+
+  it('传入凭证时转发 cookie 且始终不走缓存', async () => {
+    const fetchMock = stubJsonResponse({
+      code: 0,
+      message: 'ok',
+      data: { id: '42', title: '草稿标题', content: '草稿正文', status: 'draft' },
+    })
+
+    await getPostDetail('42', 'token-abc')
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0]?.[1]).toMatchObject({ cache: 'no-store' })
+    expect(new Headers(calls[0]?.[1]?.headers).get('cookie')).toBe('auth_token=token-abc')
   })
 })

@@ -53,20 +53,47 @@ export type AttractionSummary = Payload<'AttractionSummaryDTO'>
 /** 当前登录用户（`/api/auth/me` 成功响应的 `data`）。 */
 export type AuthUserResponse = Payload<'AuthUserResponse'>
 
+/** 列表页的帖子摘要（不含正文）。 */
+export type PostListItem = Payload<'PostListItemResponse'>
+
+/** 详情页帖子（含正文与状态）。 */
+export type PostDetail = Payload<'PostDetailResponse'>
+
+/**
+ * 列表分页结果。
+ *
+ * `items` 单独声明：`Payload` 只去掉顶层的可选标记，嵌在数组里的元素仍是全可空形状，
+ * 而分页接口的每条条目都是完整的列表项。
+ */
+export type PostPage = Omit<Payload<'PostPageResponse'>, 'items'> & { items: PostListItem[] }
+
+/** 列表固定每页 12 条：页码由地址栏 `page` 参数决定。 */
+export const POST_PAGE_SIZE = 12
+
+/** 访问凭证 cookie 名：与 `lib/session.ts` 转发 `/api/auth/me` 时保持一致。 */
+const ACCESS_COOKIE = 'auth_token'
+
 const TIMEOUT_MS = 5000
+
+/** `request()` 的可选参数：目前只用于把访问凭证带到后端。 */
+export interface RequestOptions {
+  headers?: HeadersInit
+}
 
 /**
  * 在服务端请求后端接口并解包统一响应体。
  *
  * 只做三件事：拼接后端地址、解包响应体、错误归一化；不做重试、缓存或并发控制。
  */
-export async function request<T>(path: string): Promise<T> {
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   let response: Response
 
   try {
     response = await fetch(`${BACKEND_URL}${path}`, {
       cache: 'no-store',
       signal: AbortSignal.timeout(TIMEOUT_MS),
+      // 没有凭证时不下发空的 headers，避免把 `undefined` 交给 fetch。
+      ...(options.headers ? { headers: options.headers } : {}),
     })
   } catch {
     throw new ApiError('无法连接到后端服务')
@@ -139,4 +166,34 @@ export function getAttractions(
   return request<AttractionSummary[]>(
     `/api/home/attractions${searchString ? `?${searchString}` : ''}`,
   )
+}
+
+/**
+ * 读取帖子列表。
+ *
+ * 页码小于 1 或非法一律按第 1 页处理；标签为空时不拼接，交由后端按未筛选返回。
+ */
+export function getPostList(query: { page?: number; tag?: string } = {}): Promise<PostPage> {
+  const page = query.page && query.page > 0 ? Math.floor(query.page) : 1
+  const search = new URLSearchParams()
+
+  search.set('page', String(page))
+  search.set('size', String(POST_PAGE_SIZE))
+
+  if (query.tag) {
+    search.set('tag', query.tag)
+  }
+
+  return request<PostPage>(`/api/posts?${search.toString()}`)
+}
+
+/**
+ * 读取帖子详情。
+ *
+ * 草稿只对作者可见，因此需要把访问凭证显式转发；匿名阅读不携带任何凭证。
+ */
+export function getPostDetail(id: string, accessToken?: string): Promise<PostDetail> {
+  return request<PostDetail>(`/api/posts/${encodeURIComponent(id)}`, {
+    ...(accessToken ? { headers: { cookie: `${ACCESS_COOKIE}=${accessToken}` } } : {}),
+  })
 }

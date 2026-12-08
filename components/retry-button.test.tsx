@@ -22,6 +22,15 @@ describe('RetryButton', () => {
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
   })
 
+  it('支持自定义文案，默认文案不变', async () => {
+    const action = vi.fn(async () => {})
+    render(<RetryButton action={action} label="重试" pendingLabel="重试中…" />)
+
+    fireEvent.click(screen.getByRole('button', { name: '重试' }))
+
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
+  })
+
   it('action 未完成时展示 pending 态并禁用按钮', async () => {
     let resolveAction: () => void = () => {}
     const action = vi.fn(

@@ -127,3 +127,17 @@
     @apply font-sans;
   }
 }
+
+/*
+ * 第三方 Markdown 编辑器 / 预览的主题变量映射。
+ *
+ * `@uiw/react-md-editor` 与 `@uiw/react-markdown-preview` 自带一套 github 风格变量，
+ * 不在组件里写色值，也不去改它的产物，而是把它暴露的三项指向项目令牌：
+ * 编辑器与详情页因此共用同一色源，明暗主题跟随 `.dark`。
+ * 这是对「不写任意色值」的有限豁免，理由见 ADR-0010 与 tasks.md「约定豁免记录」。
+ */
+.posts-markdown {
+  --color-canvas-default: var(--background);
+  --color-border-default: var(--border);
+  --color-fg-default: var(--foreground);
+}
