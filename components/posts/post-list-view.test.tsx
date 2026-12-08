@@ -72,4 +72,17 @@ describe('PostListView', () => {
 
     expect(screen.getByRole('link', { name: '北京三日' })).toHaveAttribute('href', '/posts/42')
   })
+
+  it('有帖子时页头仍提供「写攻略」入口', () => {
+    render(<PostListView page={makePage({ items: [ITEM], total: 1 })} />)
+
+    expect(screen.getByRole('link', { name: '写攻略' })).toHaveAttribute('href', '/posts/create')
+  })
+
+  it('没有帖子时页头入口与空态入口同时存在', () => {
+    render(<PostListView page={makePage()} />)
+
+    expect(screen.getByRole('link', { name: '写攻略' })).toHaveAttribute('href', '/posts/create')
+    expect(screen.getByRole('link', { name: '写第一篇' })).toHaveAttribute('href', '/posts/create')
+  })
 })

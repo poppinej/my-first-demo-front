@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LoginNotice } from './login-notice'
 
@@ -20,6 +20,7 @@ describe('LoginNotice', () => {
 
   afterEach(() => {
     replaceMock.mockClear()
+    vi.useRealTimers()
   })
 
   it('login=success 时显示提示且文本不含个人信息', async () => {
@@ -70,5 +71,53 @@ describe('LoginNotice', () => {
     await Promise.resolve()
 
     expect(replaceMock).not.toHaveBeenCalled()
+  })
+
+  it('提示出现 3 秒后自动消失', () => {
+    vi.useFakeTimers()
+    searchParamsRef.current = new URLSearchParams('login=success')
+
+    render(<LoginNotice />)
+
+    expect(screen.getByRole('status')).toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(2999)
+    })
+
+    expect(screen.getByRole('status')).toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('未命中参数时不会因计时器凭空渲染提示', () => {
+    vi.useFakeTimers()
+
+    render(<LoginNotice />)
+
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('卸载后推进时钟不抛错', () => {
+    vi.useFakeTimers()
+    searchParamsRef.current = new URLSearchParams('login=success')
+
+    const { unmount } = render(<LoginNotice />)
+
+    unmount()
+
+    expect(() => {
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+    }).not.toThrow()
   })
 })

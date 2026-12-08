@@ -39,7 +39,7 @@ export default async function HomePage({
 
   return (
     <>
-      <AccountBar user={user} nextPath="/" />
+      <AccountBar user={user} nextPath="/" showPostsLink />
 
       <HomeShell
         hero={<Hero />}

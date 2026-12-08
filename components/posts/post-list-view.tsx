@@ -18,6 +18,10 @@ export interface PostListViewProps {
 const LINK_CLASS =
   'rounded-md border border-border px-3 py-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
 
+/** 页头的发布主按钮：常驻可见，不按登录态条件渲染（登录门禁在发布页）。 */
+const CREATE_LINK_CLASS =
+  'inline-flex items-center rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
+
 interface EmptyStateProps {
   page: number
   activeTag?: string
@@ -85,15 +89,21 @@ export default function PostListView({ page, activeTag, className }: PostListVie
           <p className="text-sm text-muted-foreground">共 {page.total} 篇</p>
         </div>
 
-        {activeTag ? (
-          <p className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">当前筛选：</span>
-            <span className="rounded-full border border-border px-2 py-0.5">{activeTag}</span>
-            <Link href="/posts" className={LINK_CLASS}>
-              清除筛选
-            </Link>
-          </p>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          {activeTag ? (
+            <p className="flex items-center gap-2 text-sm">
+              <span className="text-muted-foreground">当前筛选：</span>
+              <span className="rounded-full border border-border px-2 py-0.5">{activeTag}</span>
+              <Link href="/posts" className={LINK_CLASS}>
+                清除筛选
+              </Link>
+            </p>
+          ) : null}
+
+          <Link href="/posts/create" className={CREATE_LINK_CLASS}>
+            写攻略
+          </Link>
+        </div>
       </header>
 
       {items.length > 0 ? (

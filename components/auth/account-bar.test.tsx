@@ -49,6 +49,24 @@ describe('AccountBar', () => {
     expect(text.toLowerCase()).not.toContain('token')
   })
 
+  it('已登录且开启攻略入口时渲染指向 /posts 的链接', () => {
+    render(<AccountBar user={USER} nextPath="/" showPostsLink />)
+
+    expect(screen.getByRole('link', { name: '攻略' })).toHaveAttribute('href', '/posts')
+  })
+
+  it('已登录但未开启攻略入口时不渲染该链接', () => {
+    render(<AccountBar user={USER} nextPath="/" />)
+
+    expect(screen.queryByRole('link', { name: '攻略' })).not.toBeInTheDocument()
+  })
+
+  it('未登录时不渲染攻略入口', () => {
+    render(<AccountBar user={null} nextPath="/" showPostsLink />)
+
+    expect(screen.queryByRole('link', { name: '攻略' })).not.toBeInTheDocument()
+  })
+
   it('登出 401 不触发续期，保持登录态并显示固定失败提示', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
