@@ -224,20 +224,49 @@ describe('getPostList', () => {
     const fetchMock = stubJsonResponse({
       code: 0,
       message: 'ok',
-      data: { items: [], total: 0, page: 1, size: 12 },
+      data: {
+        items: [
+          {
+            id: '42',
+            title: '北京三日',
+            coverImage: '',
+            publishedAt: '2026-12-01T08:00:00Z',
+            tags: ['food'],
+            authorId: '7',
+            commentCount: 2,
+            upCount: 5,
+            collectCount: 1,
+          },
+        ],
+        total: 1,
+        page: 1,
+        size: 12,
+        nextCursor: null,
+        hasMore: false,
+      },
     })
 
-    await getPostList()
+    const page = await getPostList()
 
     const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
     expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/posts?page=1&size=12`)
+    expect(page.nextCursor).toBeNull()
+    expect(page.hasMore).toBe(false)
+    expect(page.items[0]).toMatchObject({ commentCount: 2, upCount: 5, collectCount: 1 })
   })
 
   it('带页码与标签时按同一次请求拼接，标签为空则不拼', async () => {
     const fetchMock = stubJsonResponse({
       code: 0,
       message: 'ok',
-      data: { items: [], total: 13, page: 2, size: 12 },
+      data: {
+        items: [],
+        total: 13,
+        page: 2,
+        size: 12,
+        nextCursor: null,
+        hasMore: false,
+      },
     })
 
     await getPostList({ page: 2, tag: 'city-walk' })

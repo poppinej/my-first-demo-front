@@ -464,14 +464,22 @@ export interface components {
         };
         PostListItemResponse: {
             authorId?: string;
+            /** Format: int64 */
+            collectCount?: number;
+            /** Format: int64 */
+            commentCount?: number;
             coverImage?: string;
             id?: string;
             publishedAt?: string;
             tags?: string[];
             title?: string;
+            /** Format: int64 */
+            upCount?: number;
         };
         PostPageResponse: {
+            hasMore?: boolean;
             items?: components["schemas"]["PostListItemResponse"][];
+            nextCursor?: string | null;
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -855,6 +863,8 @@ export interface operations {
                 page?: number;
                 size?: number;
                 tag?: string;
+                sort?: string;
+                cursor?: string;
             };
             header?: never;
             path?: never;

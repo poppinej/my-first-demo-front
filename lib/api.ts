@@ -63,9 +63,13 @@ export type PostDetail = Payload<'PostDetailResponse'>
  * 列表分页结果。
  *
  * `items` 单独声明：`Payload` 只去掉顶层的可选标记，嵌在数组里的元素仍是全可空形状，
- * 而分页接口的每条条目都是完整的列表项。
+ * 而分页接口的每条条目都是完整的列表项。`nextCursor` 后端会下发 null（offset 与收藏列表），
+ * `Required` 无法表达可空，这里显式声明。
  */
-export type PostPage = Omit<Payload<'PostPageResponse'>, 'items'> & { items: PostListItem[] }
+export type PostPage = Omit<Payload<'PostPageResponse'>, 'items' | 'nextCursor'> & {
+  items: PostListItem[]
+  nextCursor: string | null
+}
 
 /** 列表固定每页 12 条：页码由地址栏 `page` 参数决定。 */
 export const POST_PAGE_SIZE = 12

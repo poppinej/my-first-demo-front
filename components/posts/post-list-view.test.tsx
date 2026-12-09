@@ -12,10 +12,13 @@ const ITEM: PostListItem = {
   publishedAt: '2026-12-01T08:00:00Z',
   tags: ['food'],
   authorId: '7',
+  commentCount: 0,
+  upCount: 0,
+  collectCount: 0,
 }
 
 function makePage(overrides: Partial<PostPage> = {}): PostPage {
-  return { items: [], page: 1, size: 12, total: 0, ...overrides }
+  return { items: [], page: 1, size: 12, total: 0, nextCursor: null, hasMore: false, ...overrides }
 }
 
 describe('PostListView', () => {

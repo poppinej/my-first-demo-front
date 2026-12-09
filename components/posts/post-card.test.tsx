@@ -12,6 +12,9 @@ const POST: PostListItem = {
   publishedAt: '2026-12-01T08:00:00Z',
   tags: ['city-walk', 'food'],
   authorId: '7',
+  commentCount: 0,
+  upCount: 0,
+  collectCount: 0,
 }
 
 describe('PostCard', () => {

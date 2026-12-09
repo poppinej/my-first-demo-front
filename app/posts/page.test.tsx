@@ -25,11 +25,16 @@ const PAGE: PostPage = {
       publishedAt: '2026-12-01T08:00:00Z',
       tags: ['food'],
       authorId: '7',
+      commentCount: 2,
+      upCount: 5,
+      collectCount: 1,
     },
   ],
   page: 1,
   size: 12,
   total: 1,
+  nextCursor: null,
+  hasMore: false,
 }
 
 describe('PostsPage', () => {
