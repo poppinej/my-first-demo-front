@@ -70,6 +70,38 @@ export type PostPage = Omit<Payload<'PostPageResponse'>, 'items'> & { items: Pos
 /** 列表固定每页 12 条：页码由地址栏 `page` 参数决定。 */
 export const POST_PAGE_SIZE = 12
 
+/** 顶层评论固定每页 20 条：与后端默认值一致，「加载更多」按此递增页码。 */
+export const COMMENT_PAGE_SIZE = 20
+
+/** 详情页互动快照：投票/收藏计数与调用方个人状态。 */
+export type PostInteraction = Payload<'PostInteractionResponse'>
+
+/**
+ * 单条评论（顶层评论内联其全部回复）。
+ *
+ * `Payload` 只去顶层可选标记，无法表达“字段可能为 null”，而后端对已删除评论的
+ * `authorId` / `authorName` / `content` 与顶层评论的 `parentCommentId` 会下发 `null`；
+ * 回复递归同形状，接口总会下发数组。
+ */
+export type Comment = Omit<
+  Payload<'CommentResponse'>,
+  'parentCommentId' | 'authorId' | 'authorName' | 'content' | 'replies'
+> & {
+  parentCommentId: string | null
+  authorId: string | null
+  authorName: string | null
+  content: string | null
+  replies: Comment[]
+}
+
+/**
+ * 评论分页结果。
+ *
+ * `items` 与 `PostPage` 同理：`Payload` 只去掉顶层的可选标记，嵌在数组里的元素
+ * 仍是全可空形状，因此这里显式声明为完整的评论形状。
+ */
+export type CommentPage = Omit<Payload<'CommentPageResponse'>, 'items'> & { items: Comment[] }
+
 /** 访问凭证 cookie 名：与 `lib/session.ts` 转发 `/api/auth/me` 时保持一致。 */
 const ACCESS_COOKIE = 'auth_token'
 
@@ -196,4 +228,36 @@ export function getPostDetail(id: string, accessToken?: string): Promise<PostDet
   return request<PostDetail>(`/api/posts/${encodeURIComponent(id)}`, {
     ...(accessToken ? { headers: { cookie: `${ACCESS_COOKIE}=${accessToken}` } } : {}),
   })
+}
+
+/**
+ * 读取帖子互动快照。
+ *
+ * 匿名调用同样允许（`userVote` 为空、`userCollected` 为 `false`）；带凭证时才会
+ * 返回调用方自己的投票与收藏状态。
+ */
+export function getInteractions(id: string, accessToken?: string): Promise<PostInteraction> {
+  return request<PostInteraction>(`/api/posts/${encodeURIComponent(id)}/interactions`, {
+    ...(accessToken ? { headers: { cookie: `${ACCESS_COOKIE}=${accessToken}` } } : {}),
+  })
+}
+
+/**
+ * 读取帖子顶层评论分页（最新在前，回复内联）。
+ *
+ * 页码小于 1 或非法一律按第 1 页处理；凭证只用于帖子可见性判定。
+ */
+export function getComments(id: string, accessToken?: string, page = 1): Promise<CommentPage> {
+  const safePage = page > 0 ? Math.floor(page) : 1
+  const search = new URLSearchParams()
+
+  search.set('page', String(safePage))
+  search.set('size', String(COMMENT_PAGE_SIZE))
+
+  return request<CommentPage>(
+    `/api/posts/${encodeURIComponent(id)}/comments?${search.toString()}`,
+    {
+      ...(accessToken ? { headers: { cookie: `${ACCESS_COOKIE}=${accessToken}` } } : {}),
+    },
+  )
 }

@@ -3,8 +3,10 @@ import {
   ApiError,
   BACKEND_URL,
   getAttractions,
+  getComments,
   getHealth,
   getHotPosts,
+  getInteractions,
   getOpsCards,
   getPostDetail,
   getPostList,
@@ -244,6 +246,73 @@ describe('getPostList', () => {
     const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
     expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/posts?page=2&size=12&tag=city-walk`)
     expect(calls[1]?.[0]).toBe(`${BACKEND_URL}/api/posts?page=1&size=12`)
+  })
+})
+
+describe('getInteractions', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('无凭证时请求互动快照且不携带 cookie 头', async () => {
+    const fetchMock = stubJsonResponse({
+      code: 0,
+      message: 'ok',
+      data: { upCount: 3, downCount: 1, collectCount: 2, userVote: '', userCollected: false },
+    })
+
+    await getInteractions('42')
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/posts/42/interactions`)
+    expect(calls[0]?.[1]?.headers).toBeUndefined()
+  })
+
+  it('传入凭证时转发 cookie，用于读取本人投票与收藏状态', async () => {
+    const fetchMock = stubJsonResponse({
+      code: 0,
+      message: 'ok',
+      data: { upCount: 3, downCount: 1, collectCount: 2, userVote: 'up', userCollected: true },
+    })
+
+    await getInteractions('42', 'token-abc')
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(new Headers(calls[0]?.[1]?.headers).get('cookie')).toBe('auth_token=token-abc')
+  })
+})
+
+describe('getComments', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('默认请求第 1 页且每页 20 条，无凭证时不带 cookie 头', async () => {
+    const fetchMock = stubJsonResponse({
+      code: 0,
+      message: 'ok',
+      data: { items: [], page: 1, size: 20, total: 0 },
+    })
+
+    await getComments('42')
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/posts/42/comments?page=1&size=20`)
+    expect(calls[0]?.[1]?.headers).toBeUndefined()
+  })
+
+  it('传入页码与凭证时同时拼接查询串并转发 cookie', async () => {
+    const fetchMock = stubJsonResponse({
+      code: 0,
+      message: 'ok',
+      data: { items: [], page: 2, size: 20, total: 25 },
+    })
+
+    await getComments('42', 'token-abc', 2)
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/posts/42/comments?page=2&size=20`)
+    expect(new Headers(calls[0]?.[1]?.headers).get('cookie')).toBe('auth_token=token-abc')
   })
 })
 

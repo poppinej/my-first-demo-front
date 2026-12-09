@@ -13,6 +13,8 @@ export interface PostDetailViewProps {
   isAuthor: boolean
   /** 作者操作区（编辑 / 删除），由页面注入，组件本身不取数 */
   actions?: ReactNode
+  /** 正文之后的区域（互动区与评论区），由页面注入 */
+  footer?: ReactNode
   /** 追加到根节点的样式类 */
   className?: string
 }
@@ -30,6 +32,7 @@ export default function PostDetailView({
   post,
   isAuthor,
   actions,
+  footer,
   className,
 }: PostDetailViewProps) {
   const cover = post.coverImage || ''
@@ -76,6 +79,8 @@ export default function PostDetailView({
       </header>
 
       <MarkdownContent content={post.content} />
+
+      {footer ? <div className="flex flex-col gap-6">{footer}</div> : null}
     </article>
   )
 }
