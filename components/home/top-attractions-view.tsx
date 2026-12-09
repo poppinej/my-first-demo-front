@@ -1,3 +1,5 @@
+import Link from 'next/link'
+
 import type { AttractionSummary } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -20,7 +22,15 @@ export default function TopAttractionsView({ attractions, className }: TopAttrac
   return (
     <Card className={cn('h-full', className)}>
       <CardHeader>
-        <CardTitle>热门景点</CardTitle>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle>热门景点</CardTitle>
+          <Link
+            href="/attractions"
+            className="rounded-sm text-sm text-primary underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            查看全部景点
+          </Link>
+        </div>
       </CardHeader>
       <CardContent>
         {attractions.length === 0 ? (

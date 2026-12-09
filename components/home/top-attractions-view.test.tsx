@@ -68,7 +68,7 @@ describe('TopAttractionsView', () => {
   it('渲染 8 张卡片的名称、配图与评分', () => {
     render(<TopAttractionsView attractions={ATTRACTIONS} />)
 
-    expect(screen.getAllByRole('link')).toHaveLength(8)
+    expect(screen.getAllByRole('link', { name: /（在新标签页打开）/ })).toHaveLength(8)
     expect(screen.getByText('故宫博物院')).toBeInTheDocument()
     expect(screen.getByText('南锣鼓巷')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: '故宫博物院' })).toBeInTheDocument()
@@ -96,11 +96,29 @@ describe('TopAttractionsView', () => {
     expect(grid.className).toContain('md:grid-cols-4')
   })
 
-  it('空数组显示空态文案且不渲染卡片', () => {
+  it('空数组显示空态文案且不渲染卡片，入口链接仍在', () => {
     render(<TopAttractionsView attractions={[]} />)
 
     expect(screen.getByText('暂无热门景点')).toBeInTheDocument()
-    expect(screen.queryAllByRole('link')).toHaveLength(0)
+    expect(screen.queryAllByRole('link', { name: /（在新标签页打开）/ })).toHaveLength(0)
+    expect(screen.getByRole('link', { name: '查看全部景点' })).toBeInTheDocument()
+  })
+
+  it('提供指向列表页的「查看全部景点」入口且可键盘聚焦', () => {
+    render(<TopAttractionsView attractions={ATTRACTIONS} />)
+
+    const link = screen.getByRole('link', { name: '查看全部景点' })
+    expect(link).toHaveAttribute('href', '/attractions')
+    expect(link.className).toContain('focus-visible')
+  })
+
+  it('空态仍渲染「查看全部景点」入口', () => {
+    render(<TopAttractionsView attractions={[]} />)
+
+    expect(screen.getByRole('link', { name: '查看全部景点' })).toHaveAttribute(
+      'href',
+      '/attractions',
+    )
   })
 
   it('图片加载失败时显示占位且名称评分仍可读', () => {

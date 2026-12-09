@@ -207,6 +207,61 @@ export function getAttractions(
   )
 }
 
+/** 景点列表项（列表页卡片：含城市展示信息与主题标签）。 */
+export type AttractionListItem = Payload<'AttractionListItemDTO'>
+
+/**
+ * 景点分页结果。
+ *
+ * `items` 单独声明：`Payload` 只去掉顶层的可选标记，嵌在数组里的元素仍是全可空形状，
+ * 而分页接口的每条条目都是完整的列表项。
+ */
+export type AttractionPage = Omit<Payload<'AttractionPageResponse'>, 'items'> & {
+  items: AttractionListItem[]
+}
+
+/** 城市筛选选项（启用中的城市，按种子顺序）。 */
+export type CityOption = Payload<'CityOptionDTO'>
+
+/** 景点列表固定每页 12 条：页码由地址栏 `page` 参数决定。 */
+export const ATTRACTION_PAGE_SIZE = 12
+
+/** 景点列表查询参数。 */
+export interface AttractionListQuery {
+  page?: number
+  city?: string
+  topic?: string
+}
+
+/** 构造景点列表查询串（不含 `?`）；页码小于 1 或非法一律按第 1 页处理。 */
+export function attractionListSearch(query: AttractionListQuery = {}): string {
+  const search = new URLSearchParams()
+  const page = query.page && query.page > 0 ? Math.floor(query.page) : 1
+
+  search.set('page', String(page))
+  search.set('size', String(ATTRACTION_PAGE_SIZE))
+
+  if (query.city) {
+    search.set('city', query.city)
+  }
+
+  if (query.topic) {
+    search.set('topic', query.topic)
+  }
+
+  return search.toString()
+}
+
+/** 读取景点分页列表；前端固定每页 12 条，筛选参数为空时不拼接。 */
+export function getAttractionList(query: AttractionListQuery = {}): Promise<AttractionPage> {
+  return request<AttractionPage>(`/api/attractions?${attractionListSearch(query)}`)
+}
+
+/** 读取城市筛选选项。 */
+export function getCityOptions(): Promise<CityOption[]> {
+  return request<CityOption[]>('/api/cities')
+}
+
 /** 列表查询参数：首屏（Server 端）与追加（同源代理）共用同一份构造逻辑。 */
 export interface PostListQuery {
   page?: number

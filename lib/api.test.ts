@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
   BACKEND_URL,
+  getAttractionList,
   getAttractions,
+  getCityOptions,
   getComments,
   getHealth,
   getHotPosts,
@@ -212,6 +214,84 @@ describe('getAttractions', () => {
     expect(requestUrl).toBe(`${BACKEND_URL}/api/home/attractions`)
     expect(requestUrl).not.toContain('city=')
     expect(requestUrl).not.toContain('topic=')
+  })
+})
+
+describe('getAttractionList', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('解包统一响应体，页码与固定 size 拼入查询串', async () => {
+    const page = { page: 2, size: 12, total: 13, hasMore: false, items: [] }
+    const fetchMock = stubJsonResponse({ code: 0, message: 'ok', data: page })
+
+    await expect(getAttractionList({ page: 2 })).resolves.toEqual(page)
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    const requestUrl = calls[0]?.[0] ?? ''
+    expect(requestUrl).toBe(`${BACKEND_URL}/api/attractions?page=2&size=12`)
+    expect(requestUrl).not.toContain('city=')
+    expect(requestUrl).not.toContain('topic=')
+  })
+
+  it('筛选项存在时按 page、size、city、topic 顺序拼接', async () => {
+    const fetchMock = stubJsonResponse({ code: 0, message: 'ok', data: null })
+
+    await expect(
+      getAttractionList({ page: 1, city: 'beijing', topic: 'city-walk' }),
+    ).resolves.toBeNull()
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0]?.[0]).toBe(
+      `${BACKEND_URL}/api/attractions?page=1&size=12&city=beijing&topic=city-walk`,
+    )
+  })
+
+  it('页码缺失或小于 1 时回退第 1 页', async () => {
+    const fetchMock = stubJsonResponse({ code: 0, message: 'ok', data: null })
+
+    await getAttractionList({ page: 0 })
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/attractions?page=1&size=12`)
+  })
+
+  it('业务错误码抛出带 code 的 ApiError', async () => {
+    stubJsonResponse({ code: 40000, message: '必须在 1 到 50 之间', data: null })
+
+    await expect(getAttractionList()).rejects.toMatchObject({
+      name: 'ApiError',
+      message: '必须在 1 到 50 之间',
+      code: 40000,
+    })
+  })
+})
+
+describe('getCityOptions', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('解包统一响应体并请求城市选项端点', async () => {
+    const cities = [{ slug: 'beijing', name: '北京' }]
+    const fetchMock = stubJsonResponse({ code: 0, message: 'ok', data: cities })
+
+    await expect(getCityOptions()).resolves.toEqual(cities)
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/cities`)
+  })
+
+  it('网络不可达时给出可读错误', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('fetch failed')
+      }),
+    )
+
+    await expect(getCityOptions()).rejects.toMatchObject({ message: '无法连接到后端服务' })
   })
 })
 

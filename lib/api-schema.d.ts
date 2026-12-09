@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/attractions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["attractions_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -112,6 +128,22 @@ export interface paths {
         post: operations["resend"];
         delete?: never;
         options: operations["optionsNotAllowed"];
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
         head?: never;
         patch?: never;
         trace?: never;
@@ -312,6 +344,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ApiResponseAttractionPageResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AttractionPageResponse"];
+            message?: string;
+        };
         ApiResponseAuthUserResponse: {
             /** Format: int32 */
             code?: number;
@@ -340,6 +378,12 @@ export interface components {
             /** Format: int32 */
             code?: number;
             data?: components["schemas"]["AttractionSummaryDTO"][];
+            message?: string;
+        };
+        ApiResponseListCityOptionDTO: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["CityOptionDTO"][];
             message?: string;
         };
         ApiResponseListOpsCardDTO: {
@@ -378,6 +422,28 @@ export interface components {
             data?: unknown;
             message?: string;
         };
+        AttractionListItemDTO: {
+            cityName?: string;
+            citySlug?: string;
+            id?: string;
+            imageUrl?: string;
+            name?: string;
+            /** Format: double */
+            rating?: number;
+            summary?: string;
+            topic?: string;
+            url?: string;
+        };
+        AttractionPageResponse: {
+            hasMore?: boolean;
+            items?: components["schemas"]["AttractionListItemDTO"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         AttractionSummaryDTO: {
             id?: string;
             imageUrl?: string;
@@ -396,6 +462,10 @@ export interface components {
             id?: string;
             nickname?: string;
             status?: string;
+        };
+        CityOptionDTO: {
+            name?: string;
+            slug?: string;
         };
         CommentCreateRequest: {
             content: string;
@@ -521,6 +591,31 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    attractions_1: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                city?: string;
+                topic?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAttractionPageResponse"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -716,6 +811,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    cities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCityOptionDTO"];
+                };
             };
         };
     };
