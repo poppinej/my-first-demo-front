@@ -12,6 +12,13 @@ vi.mock('@/lib/api', async (importOriginal) => {
 // 重试入口是 Server Action，测试里不进入 next/cache。
 vi.mock('./actions', () => ({ retryPosts: vi.fn(async () => {}) }))
 
+// 列表容器用路由跳转切换排序；单元测试里没有 App Router 上下文。
+vi.mock('next/navigation', () => {
+  const searchParams = new URLSearchParams()
+
+  return { useRouter: () => ({ push: vi.fn() }), useSearchParams: () => searchParams }
+})
+
 import type { PostPage } from '@/lib/api'
 
 import PostsPage from './page'
@@ -41,31 +48,41 @@ describe('PostsPage', () => {
   beforeEach(() => {
     getPostList.mockReset()
     getPostList.mockResolvedValue(PAGE)
+    // 容器挂载时会把滚动位置拉回顶部；jsdom 没有实现 scrollTo。
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   })
 
-  it('非法页码按第 1 页取数', async () => {
-    render(await PostsPage({ searchParams: Promise.resolve({ page: 'abc' }) }))
+  it('缺省按最新排序取数，不再传页码', async () => {
+    render(await PostsPage({ searchParams: Promise.resolve({}) }))
 
-    expect(getPostList).toHaveBeenCalledWith({ page: 1, tag: undefined })
+    expect(getPostList).toHaveBeenCalledWith({ sort: 'latest', tag: undefined })
     expect(screen.getByRole('link', { name: '北京三日' })).toBeInTheDocument()
   })
 
-  it('页码小于 1 也按第 1 页取数', async () => {
-    render(await PostsPage({ searchParams: Promise.resolve({ page: '0' }) }))
+  it('非法排序按最新处理', async () => {
+    render(await PostsPage({ searchParams: Promise.resolve({ sort: 'hot', page: '3' }) }))
 
-    expect(getPostList).toHaveBeenCalledWith({ page: 1, tag: undefined })
+    expect(getPostList).toHaveBeenCalledWith({ sort: 'latest', tag: undefined })
   })
 
-  it('合法页码与标签原样透传给后端', async () => {
-    render(await PostsPage({ searchParams: Promise.resolve({ page: '2', tag: 'city-walk' }) }))
+  it('合法排序与标签原样透传给后端', async () => {
+    render(
+      await PostsPage({ searchParams: Promise.resolve({ sort: 'comments', tag: 'city-walk' }) }),
+    )
 
-    expect(getPostList).toHaveBeenCalledWith({ page: 2, tag: 'city-walk' })
+    expect(getPostList).toHaveBeenCalledWith({ sort: 'comments', tag: 'city-walk' })
   })
 
-  it('非 kebab-case 的标签按未筛选处理', async () => {
-    render(await PostsPage({ searchParams: Promise.resolve({ tag: 'Food' }) }))
+  it('旧地址里的 page 参数不再影响取数（页内追加接管翻页）', async () => {
+    render(await PostsPage({ searchParams: Promise.resolve({ page: '2' }) }))
 
-    expect(getPostList).toHaveBeenCalledWith({ page: 1, tag: undefined })
+    expect(getPostList).toHaveBeenCalledWith({ sort: 'latest', tag: undefined })
+  })
+
+  it('非 kebab-case 的标签按未筛选处理，排序仍保留', async () => {
+    render(await PostsPage({ searchParams: Promise.resolve({ tag: 'Food', sort: 'upvotes' }) }))
+
+    expect(getPostList).toHaveBeenCalledWith({ sort: 'upvotes', tag: undefined })
   })
 
   it('后端不可达时渲染错误态与重试入口，而不是空态', async () => {

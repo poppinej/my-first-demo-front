@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createPost, deletePost, updatePost } from './posts-client'
+import { readEnvelope } from './interactions-client'
+import { createPost, deletePost, fetchPostPage, updatePost } from './posts-client'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -50,6 +51,44 @@ describe('posts-client', () => {
     expect(url).toBe('/api/posts/9')
     expect(init.method).toBe('DELETE')
     expect(init.body).toBeUndefined()
+  })
+
+  it('列表分页命中同源 /api/posts：游标模式不带页码，计数排序带页码', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({
+        code: 0,
+        message: 'ok',
+        data: { items: [], total: 0, page: 1, size: 12, nextCursor: null, hasMore: false },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await fetchPostPage({ sort: 'latest', cursor: 'abc' })
+    await fetchPostPage({ sort: 'upvotes', page: 2, tag: 'food' })
+
+    const [cursorUrl] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const [pageUrl] = fetchMock.mock.calls[1] as unknown as [string, RequestInit]
+
+    expect(cursorUrl).toBe('/api/posts?size=12&sort=latest&cursor=abc')
+    expect(pageUrl).toBe('/api/posts?page=2&size=12&tag=food&sort=upvotes')
+  })
+
+  it('列表分页的信封可被 readEnvelope 解包', async () => {
+    const payload = {
+      code: 0,
+      message: 'ok',
+      data: { items: [], total: 0, page: 1, size: 12, nextCursor: 'next', hasMore: true },
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(payload)),
+    )
+
+    const body = await readEnvelope<{ nextCursor: string | null; hasMore: boolean }>(
+      await fetchPostPage({ sort: 'latest' }),
+    )
+
+    expect(body).toMatchObject({ code: 0, data: { nextCursor: 'next', hasMore: true } })
   })
 
   it('401 时先续期再重放原写请求一次', async () => {

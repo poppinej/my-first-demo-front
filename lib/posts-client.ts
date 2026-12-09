@@ -1,4 +1,4 @@
-import type { Schema } from '@/lib/api'
+import { postListSearch, type PostListQuery, type Schema } from '@/lib/api'
 import { sessionFetch } from '@/lib/session-client'
 
 /** 创建载荷：`status` 省略时后端按 `draft` 处理。 */
@@ -40,4 +40,14 @@ export function updatePost(id: string, payload: PostUpdatePayload): Promise<Resp
 /** 删除帖子：成功后后端返回空 `data`。 */
 export function deletePost(id: string): Promise<Response> {
   return sessionFetch(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+/**
+ * 浏览器侧读取列表：命中本站同源代理，参数与首屏用同一个构造器。
+ *
+ * 返回原始 `Response`，由调用方用 `readEnvelope()` 解包；追加失败重试时只重发
+ * 这一条请求，不影响已渲染的条目。
+ */
+export function fetchPostPage(query: PostListQuery = {}): Promise<Response> {
+  return sessionFetch(`/api/posts?${postListSearch(query)}`)
 }

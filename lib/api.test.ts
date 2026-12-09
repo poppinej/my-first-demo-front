@@ -276,6 +276,21 @@ describe('getPostList', () => {
     expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/posts?page=2&size=12&tag=city-walk`)
     expect(calls[1]?.[0]).toBe(`${BACKEND_URL}/api/posts?page=1&size=12`)
   })
+
+  it('按排序与游标取下一页：游标模式不携带页码', async () => {
+    const fetchMock = stubJsonResponse({
+      code: 0,
+      message: 'ok',
+      data: { items: [], total: 0, page: 1, size: 12, nextCursor: null, hasMore: false },
+    })
+
+    await getPostList({ sort: 'upvotes', page: 2, tag: 'food' })
+    await getPostList({ sort: 'latest', cursor: 'abc' })
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/posts?page=2&size=12&tag=food&sort=upvotes`)
+    expect(calls[1]?.[0]).toBe(`${BACKEND_URL}/api/posts?size=12&sort=latest&cursor=abc`)
+  })
 })
 
 describe('getInteractions', () => {

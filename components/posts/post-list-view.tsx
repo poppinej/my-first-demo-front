@@ -1,15 +1,11 @@
 import Link from 'next/link'
 
-import { POST_PAGE_SIZE, type PostPage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-import Pagination from './pagination'
-import PostCard from './post-card'
-
 export interface PostListViewProps {
-  /** 后端返回的分页结果：`items` 为空表示本页没有帖子 */
-  page: PostPage
-  /** 当前筛选标签，用于标明筛选与保留翻页参数 */
+  /** 当前条件下的帖子总数（后端下发） */
+  total: number
+  /** 当前筛选标签：非空时显示「当前筛选」与清除入口 */
   activeTag?: string
   /** 追加到根节点的样式类 */
   className?: string
@@ -22,17 +18,18 @@ const LINK_CLASS =
 const CREATE_LINK_CLASS =
   'inline-flex items-center rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
 
-interface EmptyStateProps {
-  page: number
+export interface EmptyStateProps {
+  /** 当前筛选标签：非空时提示该标签下没有结果 */
   activeTag?: string
 }
 
 /**
- * 三种空态分开呈现：筛选无结果、页码越界、整站还没有帖子。
+ * 两种空态分开呈现：筛选无结果、整站还没有帖子。
  *
- * 越界页不能复用「还没有攻略」——那会让人以为数据丢了；`total` 仍按真实值显示。
+ * 「本页没有帖子」随地址栏的 `page` 一起退役——翻页已由页内追加接管，
+ * 用户不会再主动翻到一页空数据上。
  */
-function EmptyState({ page, activeTag }: EmptyStateProps) {
+export function EmptyState({ activeTag }: EmptyStateProps) {
   if (activeTag) {
     return (
       <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-border p-6">
@@ -40,18 +37,6 @@ function EmptyState({ page, activeTag }: EmptyStateProps) {
         <p className="text-sm text-muted-foreground">
           换个标签看看，或用上面的「清除筛选」浏览全部攻略。
         </p>
-      </div>
-    )
-  }
-
-  if (page > 1) {
-    return (
-      <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-border p-6">
-        <p className="font-medium">本页没有帖子</p>
-        <p className="text-sm text-muted-foreground">可能刚好翻过了最后一页。</p>
-        <Link href="/posts" className={LINK_CLASS}>
-          回到第 1 页
-        </Link>
       </div>
     )
   }
@@ -70,55 +55,36 @@ function EmptyState({ page, activeTag }: EmptyStateProps) {
 }
 
 /**
- * 列表页展示：标题与总数、当前筛选、卡片栅格、空态与分页。
+ * 列表页头：标题、总数、当前筛选与「写攻略」入口。
  *
- * 纯展示组件，不取数；页码与标签的合法性由页面层收敛后再传进来。
+ * 纯展示组件，不取数；总数与筛选由容器（`PostFeed`）传入，卡片栅格也在容器里渲染，
+ * 因为追加后的条目数量不再等于任何一次请求的返回值。
  */
-export default function PostListView({ page, activeTag, className }: PostListViewProps) {
-  const size = page.size > 0 ? page.size : POST_PAGE_SIZE
-  const totalPages = Math.max(1, Math.ceil(page.total / size))
-  const items = page.items ?? []
-
+export default function PostListView({ total, activeTag, className }: PostListViewProps) {
   return (
-    <section aria-labelledby="posts-heading" className={cn('flex flex-col gap-6', className)}>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 id="posts-heading" className="text-2xl font-semibold md:text-3xl">
-            旅行攻略
-          </h1>
-          <p className="text-sm text-muted-foreground">共 {page.total} 篇</p>
-        </div>
+    <header className={cn('flex flex-wrap items-end justify-between gap-3', className)}>
+      <div className="flex flex-col gap-1">
+        <h1 id="posts-heading" className="text-2xl font-semibold md:text-3xl">
+          旅行攻略
+        </h1>
+        <p className="text-sm text-muted-foreground">共 {total} 篇</p>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {activeTag ? (
-            <p className="flex items-center gap-2 text-sm">
-              <span className="text-muted-foreground">当前筛选：</span>
-              <span className="rounded-full border border-border px-2 py-0.5">{activeTag}</span>
-              <Link href="/posts" className={LINK_CLASS}>
-                清除筛选
-              </Link>
-            </p>
-          ) : null}
+      <div className="flex flex-wrap items-center gap-3">
+        {activeTag ? (
+          <p className="flex items-center gap-2 text-sm">
+            <span className="text-muted-foreground">当前筛选：</span>
+            <span className="rounded-full border border-border px-2 py-0.5">{activeTag}</span>
+            <Link href="/posts" className={LINK_CLASS}>
+              清除筛选
+            </Link>
+          </p>
+        ) : null}
 
-          <Link href="/posts/create" className={CREATE_LINK_CLASS}>
-            写攻略
-          </Link>
-        </div>
-      </header>
-
-      {items.length > 0 ? (
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((post) => (
-            <li key={post.id} className="min-w-0">
-              <PostCard post={post} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <EmptyState page={page.page} activeTag={activeTag} />
-      )}
-
-      <Pagination page={page.page} totalPages={totalPages} tag={activeTag} />
-    </section>
+        <Link href="/posts/create" className={CREATE_LINK_CLASS}>
+          写攻略
+        </Link>
+      </div>
+    </header>
   )
 }

@@ -71,6 +71,9 @@ export type PostPage = Omit<Payload<'PostPageResponse'>, 'items' | 'nextCursor'>
   nextCursor: string | null
 }
 
+/** 列表排序：取值与后端 `sort` 参数一一对应。 */
+export type PostSort = 'latest' | 'upvotes' | 'comments'
+
 /** 列表固定每页 12 条：页码由地址栏 `page` 参数决定。 */
 export const POST_PAGE_SIZE = 12
 
@@ -204,23 +207,53 @@ export function getAttractions(
   )
 }
 
+/** 列表查询参数：首屏（Server 端）与追加（同源代理）共用同一份构造逻辑。 */
+export interface PostListQuery {
+  page?: number
+  tag?: string
+  sort?: PostSort
+  cursor?: string
+}
+
 /**
- * 读取帖子列表。
+ * 构造列表查询串（不含 `?`）。
  *
- * 页码小于 1 或非法一律按第 1 页处理；标签为空时不拼接，交由后端按未筛选返回。
+ * 页码小于 1 或非法一律按第 1 页处理；`cursor` 非空时只输出 `size` / `sort` / `cursor`，
+ * 不输出 `page`——后端规定两者互斥，同时出现会直接返回 400。
  */
-export function getPostList(query: { page?: number; tag?: string } = {}): Promise<PostPage> {
-  const page = query.page && query.page > 0 ? Math.floor(query.page) : 1
+export function postListSearch(query: PostListQuery = {}): string {
   const search = new URLSearchParams()
 
-  search.set('page', String(page))
+  if (!query.cursor) {
+    const page = query.page && query.page > 0 ? Math.floor(query.page) : 1
+
+    search.set('page', String(page))
+  }
+
   search.set('size', String(POST_PAGE_SIZE))
 
   if (query.tag) {
     search.set('tag', query.tag)
   }
 
-  return request<PostPage>(`/api/posts?${search.toString()}`)
+  if (query.sort) {
+    search.set('sort', query.sort)
+  }
+
+  if (query.cursor) {
+    search.set('cursor', query.cursor)
+  }
+
+  return search.toString()
+}
+
+/**
+ * 读取帖子列表。
+ *
+ * 查询串与前端追加请求共用 `postListSearch`，两处不会出现参数漂移。
+ */
+export function getPostList(query: PostListQuery = {}): Promise<PostPage> {
+  return request<PostPage>(`/api/posts?${postListSearch(query)}`)
 }
 
 /**
