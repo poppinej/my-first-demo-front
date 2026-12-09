@@ -257,6 +257,14 @@ export function getAttractionList(query: AttractionListQuery = {}): Promise<Attr
   return request<AttractionPage>(`/api/attractions?${attractionListSearch(query)}`)
 }
 
+/** 景点详情（详情页：含 Markdown 正文与实用信息）。 */
+export type AttractionDetail = Payload<'AttractionDetailDTO'>
+
+/** 读取单个景点详情；不存在或不可见时后端返回 404（{@link ApiError} 的 code 为 40400）。 */
+export function getAttractionDetail(slug: string): Promise<AttractionDetail> {
+  return request<AttractionDetail>(`/api/attractions/${slug}`)
+}
+
 /** 读取城市筛选选项。 */
 export function getCityOptions(): Promise<CityOption[]> {
   return request<CityOption[]>('/api/cities')

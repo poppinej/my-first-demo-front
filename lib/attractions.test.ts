@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   ATTRACTION_TOPICS,
+  attractionDetailHref,
   attractionHref,
   attractionTopicLabel,
   isAttractionTopic,
@@ -59,5 +60,15 @@ describe('attractionHref', () => {
   it('只拼接存在的参数', () => {
     expect(attractionHref({ page: 3 })).toBe('/attractions?page=3')
     expect(attractionHref({ topic: 'food' })).toBe('/attractions?topic=food')
+  })
+})
+
+describe('attractionDetailHref', () => {
+  it('单段 slug 拼出站内详情路径', () => {
+    expect(attractionDetailHref('forbidden-city-palace')).toBe('/attractions/forbidden-city-palace')
+  })
+
+  it('多段 kebab slug 原样保留', () => {
+    expect(attractionDetailHref('chengdu-hotpot-street')).toBe('/attractions/chengdu-hotpot-street')
   })
 })

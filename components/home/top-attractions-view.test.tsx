@@ -68,7 +68,11 @@ describe('TopAttractionsView', () => {
   it('渲染 8 张卡片的名称、配图与评分', () => {
     render(<TopAttractionsView attractions={ATTRACTIONS} />)
 
-    expect(screen.getAllByRole('link', { name: /（在新标签页打开）/ })).toHaveLength(8)
+    expect(
+      screen
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('href')?.startsWith('/attractions/')),
+    ).toHaveLength(8)
     expect(screen.getByText('故宫博物院')).toBeInTheDocument()
     expect(screen.getByText('南锣鼓巷')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: '故宫博物院' })).toBeInTheDocument()
@@ -78,13 +82,13 @@ describe('TopAttractionsView', () => {
     expect(screen.getByText('评分 4.9')).toHaveAttribute('aria-label', '评分 4.9（满分 5）')
   })
 
-  it('整卡为新标签外链且可键盘聚焦', () => {
+  it('整卡为站内详情链接且可键盘聚焦', () => {
     render(<TopAttractionsView attractions={ATTRACTIONS} />)
 
-    const link = screen.getByRole('link', { name: '故宫博物院（在新标签页打开）' })
-    expect(link).toHaveAttribute('href', 'https://example.com/attractions/forbidden-city-palace')
-    expect(link).toHaveAttribute('target', '_blank')
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    const link = screen.getByRole('link', { name: /故宫博物院/ })
+    expect(link).toHaveAttribute('href', '/attractions/forbidden-city-palace')
+    expect(link).not.toHaveAttribute('target')
+    expect(link).not.toHaveAttribute('rel')
     expect(link.className).toContain('focus-visible')
   })
 
@@ -100,7 +104,11 @@ describe('TopAttractionsView', () => {
     render(<TopAttractionsView attractions={[]} />)
 
     expect(screen.getByText('暂无热门景点')).toBeInTheDocument()
-    expect(screen.queryAllByRole('link', { name: /（在新标签页打开）/ })).toHaveLength(0)
+    expect(
+      screen
+        .queryAllByRole('link')
+        .filter((link) => link.getAttribute('href')?.startsWith('/attractions/')),
+    ).toHaveLength(0)
     expect(screen.getByRole('link', { name: '查看全部景点' })).toBeInTheDocument()
   })
 
@@ -129,6 +137,6 @@ describe('TopAttractionsView', () => {
     expect(screen.getByTestId('attraction-image-fallback')).toBeInTheDocument()
     expect(screen.getByText('故宫博物院')).toBeInTheDocument()
     expect(screen.getByText('评分 4.9')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '故宫博物院（在新标签页打开）' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /故宫博物院/ })).toBeInTheDocument()
   })
 })

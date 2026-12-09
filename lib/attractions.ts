@@ -48,3 +48,8 @@ export function attractionHref({ page, city, topic }: AttractionHrefOptions = {}
 
   return query ? `/attractions?${query}` : '/attractions'
 }
+
+/** 景点详情页链接：slug 即后端对外标识，不做额外编码。 */
+export function attractionDetailHref(slug: string): string {
+  return `/attractions/${slug}`
+}

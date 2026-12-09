@@ -30,9 +30,10 @@ describe('TopAttractions', () => {
     render(await TopAttractions({ city: 'beijing', topic: 'history' }))
 
     expect(getAttractionsMock).toHaveBeenCalledWith({ city: 'beijing', topic: 'history' })
-    expect(
-      screen.getByRole('link', { name: `${ATTRACTION.name}（在新标签页打开）` }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: new RegExp(ATTRACTION.name) })).toHaveAttribute(
+      'href',
+      `/attractions/${ATTRACTION.id}`,
+    )
   })
 
   it('接口返回空数组时显示空态', async () => {

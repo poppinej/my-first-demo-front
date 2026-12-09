@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
   BACKEND_URL,
+  getAttractionDetail,
   getAttractionList,
   getAttractions,
   getCityOptions,
@@ -292,6 +293,46 @@ describe('getCityOptions', () => {
     )
 
     await expect(getCityOptions()).rejects.toMatchObject({ message: '无法连接到后端服务' })
+  })
+})
+
+describe('getAttractionDetail', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('按 slug 请求详情端点并解包统一响应体', async () => {
+    const detail = {
+      id: 'forbidden-city-palace',
+      name: '故宫博物院',
+      summary: '世界现存规模最大的古代宫殿建筑群。',
+      description: '## 亮点',
+      imageUrl: '/attractions/attraction-1.jpg',
+      rating: 4.9,
+      citySlug: 'beijing',
+      cityName: '北京',
+      topic: 'history',
+      address: '北京市东城区景山前街4号',
+      openingHours: '08:30-17:00',
+      ticketPrice: '60 元',
+      bookingUrl: 'https://example.com/attractions/forbidden-city-palace',
+    }
+    const fetchMock = stubJsonResponse({ code: 0, message: 'ok', data: detail })
+
+    await expect(getAttractionDetail('forbidden-city-palace')).resolves.toEqual(detail)
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0]?.[0]).toBe(`${BACKEND_URL}/api/attractions/forbidden-city-palace`)
+  })
+
+  it('景点不存在时抛出 code=40400 的 ApiError', async () => {
+    stubJsonResponse({ code: 40400, message: '请求的资源不存在', data: null }, 404)
+
+    await expect(getAttractionDetail('atlantis-palace')).rejects.toMatchObject({
+      name: 'ApiError',
+      message: '请求的资源不存在',
+      code: 40400,
+    })
   })
 })
 

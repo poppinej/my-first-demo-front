@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attractions/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["attractionDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -344,6 +360,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ApiResponseAttractionDetailDTO: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AttractionDetailDTO"];
+            message?: string;
+        };
         ApiResponseAttractionPageResponse: {
             /** Format: int32 */
             code?: number;
@@ -421,6 +443,22 @@ export interface components {
             code?: number;
             data?: unknown;
             message?: string;
+        };
+        AttractionDetailDTO: {
+            address?: string;
+            bookingUrl?: string;
+            cityName?: string;
+            citySlug?: string;
+            description?: string;
+            id?: string;
+            imageUrl?: string;
+            name?: string;
+            openingHours?: string;
+            /** Format: double */
+            rating?: number;
+            summary?: string;
+            ticketPrice?: string;
+            topic?: string;
         };
         AttractionListItemDTO: {
             cityName?: string;
@@ -612,6 +650,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAttractionPageResponse"];
+                };
+            };
+        };
+    };
+    attractionDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAttractionDetailDTO"];
                 };
             };
         };

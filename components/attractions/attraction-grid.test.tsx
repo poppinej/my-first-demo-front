@@ -43,16 +43,16 @@ describe('AttractionGrid', () => {
     expect(screen.getByText('评分 4.8')).toBeInTheDocument()
   })
 
-  it('整卡为新标签外链且可键盘聚焦，可访问名称保留城市、主题与评分', () => {
+  it('整卡为站内详情链接且可键盘聚焦，可访问名称保留城市、主题与评分', () => {
     render(<AttractionGrid attractions={ITEMS} />)
 
-    const link = screen.getAllByRole('link', { name: /（在新标签页打开）/ })[0]
+    const link = screen.getAllByRole('link')[0]
     expect(link).toHaveAccessibleName(/故宫博物院/)
     expect(link).toHaveAccessibleName(/北京 · 历史/)
     expect(link).toHaveAccessibleName(/评分 4\.9/)
-    expect(link).toHaveAttribute('href', 'https://example.com/attractions/forbidden-city-palace')
-    expect(link).toHaveAttribute('target', '_blank')
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(link).toHaveAttribute('href', '/attractions/forbidden-city-palace')
+    expect(link).not.toHaveAttribute('target')
+    expect(link).not.toHaveAttribute('rel')
     expect(link.className).toContain('focus-visible')
   })
 

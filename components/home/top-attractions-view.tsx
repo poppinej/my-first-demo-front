@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 import type { AttractionSummary } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { attractionDetailHref } from '@/lib/attractions'
 import { cn } from '@/lib/utils'
 
 import CardImage from './card-image'
@@ -14,7 +15,7 @@ export interface TopAttractionsViewProps {
 }
 
 /**
- * 首页热门景点展示：移动端 2 列、桌面 4 列栅格，整卡为新标签外链。
+ * 首页热门景点展示：移动端 2 列、桌面 4 列栅格，整卡为站内详情页链接。
  *
  * 纯展示组件，不取数；图片失败由 {@link CardImage} 兜底，空列表展示可见空态。
  */
@@ -38,12 +39,9 @@ export default function TopAttractionsView({ attractions, className }: TopAttrac
         ) : (
           <div data-testid="top-attractions-grid" className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {attractions.map((attraction) => (
-              <a
+              <Link
                 key={attraction.id}
-                href={attraction.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${attraction.name}（在新标签页打开）`}
+                href={attractionDetailHref(attraction.id)}
                 className="group block min-w-0 rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
                 <Card
@@ -67,7 +65,7 @@ export default function TopAttractionsView({ attractions, className }: TopAttrac
                     </p>
                   </CardHeader>
                 </Card>
-              </a>
+              </Link>
             ))}
           </div>
         )}
