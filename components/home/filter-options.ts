@@ -4,15 +4,7 @@ export interface FilterOption {
   label: string
 }
 
-/** 城市选项（占位清单，待产品定稿）。 */
-export const CITIES: FilterOption[] = [
-  { value: 'beijing', label: '北京' },
-  { value: 'shanghai', label: '上海' },
-  { value: 'chengdu', label: '成都' },
-  { value: 'xian', label: '西安' },
-]
-
-/** 主题选项（占位清单，待产品定稿）。 */
+/** 主题选项（占位清单，待产品定稿；城市选项已由 `GET /api/cities` 真源取代）。 */
 export const TOPICS: FilterOption[] = [
   { value: 'food', label: '美食' },
   { value: 'history', label: '历史' },

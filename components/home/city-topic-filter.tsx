@@ -12,14 +12,14 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
-import { ALL_VALUE, CITIES, TOPICS, type FilterOption } from './filter-options'
+import { ALL_VALUE, TOPICS, type FilterOption } from './filter-options'
 
 /** 「全部」选项的展示标签，表示该维度未筛选。 */
 const ALL_LABEL = '全部'
 
 export interface CityTopicFilterProps {
-  /** 城市选项；缺省使用内置清单 */
-  cities?: FilterOption[]
+  /** 城市选项；来自服务端城市真源，`null` 表示不可用并隐藏城市维度 */
+  cities: FilterOption[] | null
   /** 主题选项；缺省使用内置清单 */
   topics?: FilterOption[]
   /** 当前选中的城市（由 URL searchParams 派生） */
@@ -66,10 +66,11 @@ function OptionSelect({ label, value, options, onChange }: OptionSelectProps) {
 
 /**
  * 首页城市/主题筛选器：URL 查询参数是唯一状态源，切换后交给 App Router 重新取数。
- * 仅热门帖子与热门景点跟随参数联动，其余区块不受影响。
+ * 仅热门帖子与热门景点跟随参数联动，其余区块不受影响；城市真源不可用时
+ * 只渲染主题维度。
  */
 export default function CityTopicFilter({
-  cities = CITIES,
+  cities,
   topics = TOPICS,
   selectedCity,
   selectedTopic,
@@ -102,12 +103,14 @@ export default function CityTopicFilter({
 
   return (
     <div className={cn('flex flex-col gap-3 md:flex-row md:items-end', className)}>
-      <OptionSelect
-        label="城市"
-        value={selectedCity}
-        options={cities}
-        onChange={changeParam('city')}
-      />
+      {cities ? (
+        <OptionSelect
+          label="城市"
+          value={selectedCity}
+          options={cities}
+          onChange={changeParam('city')}
+        />
+      ) : null}
       <OptionSelect
         label="主题"
         value={selectedTopic}

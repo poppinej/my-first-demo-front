@@ -1,5 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { getCityOptionsMock } = vi.hoisted(() => ({
+  getCityOptionsMock: vi.fn(),
+}))
+
+vi.mock('@/lib/api', () => ({
+  getCityOptions: getCityOptionsMock,
+}))
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -42,7 +50,21 @@ vi.mock('@/components/home/ai-entry', () => ({
 
 import HomePage from './page'
 
+/** 城市真源返回值（5 城，含杭州），由 getCityOptions mock 提供。 */
+const CITY_OPTIONS = [
+  { slug: 'beijing', name: '北京' },
+  { slug: 'shanghai', name: '上海' },
+  { slug: 'chengdu', name: '成都' },
+  { slug: 'xian', name: '西安' },
+  { slug: 'hangzhou', name: '杭州' },
+]
+
 describe('HomePage 筛选器装配', () => {
+  beforeEach(() => {
+    getCityOptionsMock.mockReset()
+    getCityOptionsMock.mockResolvedValue(CITY_OPTIONS)
+  })
+
   it('筛选器进入专属插槽，位于运营卡片与热门帖子之间且不再是骨架', async () => {
     render(await HomePage({ searchParams: Promise.resolve({}) }))
 
@@ -99,5 +121,47 @@ describe('HomePage 筛选器装配', () => {
       expect(screen.getByTestId(testId)).toHaveAttribute('data-city', 'beijing')
       expect(screen.getByTestId(testId)).toHaveAttribute('data-topic', '')
     }
+  })
+
+  it('真源新增城市（hangzhou）原样透传并回显', async () => {
+    render(await HomePage({ searchParams: Promise.resolve({ city: 'hangzhou' }) }))
+
+    for (const testId of ['hot-posts-stub', 'top-attractions-stub']) {
+      expect(screen.getByTestId(testId)).toHaveAttribute('data-city', 'hangzhou')
+    }
+
+    expect(
+      within(screen.getByRole('region', { name: '城市与主题筛选' })).getByRole('combobox', {
+        name: '城市',
+      }),
+    ).toHaveTextContent('杭州')
+  })
+
+  it('城市真源不可用时隐藏城市组且 city 不透传', async () => {
+    getCityOptionsMock.mockRejectedValue(new Error('cities unavailable'))
+
+    render(await HomePage({ searchParams: Promise.resolve({ city: 'beijing' }) }))
+
+    for (const testId of ['hot-posts-stub', 'top-attractions-stub']) {
+      expect(screen.getByTestId(testId)).toHaveAttribute('data-city', '')
+    }
+
+    const filter = screen.getByRole('region', { name: '城市与主题筛选' })
+    expect(within(filter).queryByRole('combobox', { name: '城市' })).not.toBeInTheDocument()
+    expect(within(filter).getByRole('combobox', { name: '主题' })).toBeInTheDocument()
+  })
+
+  it('城市真源为空数组时同样隐藏城市组且 city 不透传', async () => {
+    getCityOptionsMock.mockResolvedValue([])
+
+    render(await HomePage({ searchParams: Promise.resolve({ city: 'beijing' }) }))
+
+    for (const testId of ['hot-posts-stub', 'top-attractions-stub']) {
+      expect(screen.getByTestId(testId)).toHaveAttribute('data-city', '')
+    }
+
+    const filter = screen.getByRole('region', { name: '城市与主题筛选' })
+    expect(within(filter).queryByRole('combobox', { name: '城市' })).not.toBeInTheDocument()
+    expect(within(filter).getByRole('combobox', { name: '主题' })).toBeInTheDocument()
   })
 })
