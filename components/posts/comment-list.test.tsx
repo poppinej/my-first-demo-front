@@ -13,6 +13,7 @@ function comment(id: string, content: string, replies: CommentItemData[] = []): 
     parentCommentId: null,
     authorId: '900',
     authorName: '用户123456',
+    authorAvatar: null,
     content,
     createdAt: '2026-12-09T12:00:00.000Z',
     deleted: false,

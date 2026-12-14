@@ -21,11 +21,19 @@ function localPart(email: string): string {
   return at > 0 ? email.slice(0, at) : email
 }
 
+/** 昵称优先；昵称为空或只有空白时回退邮箱本地部分。 */
+function displayName(user: SessionUser): string {
+  const nickname = user.nickname?.trim() ?? ''
+
+  return nickname || localPart(user.email)
+}
+
 /**
  * 页面顶部账户区。
  *
  * 服务端组件，只做展示；退出交互由客户端 `LogoutButton` 承担。首页传 `nextPath="/"`，
  * 受保护页传自身路径：退出成功时非首页会跳回 `/`，避免停留在已失去访问权的页面。
+ * 展示名优先用昵称，未设置昵称的老账号回退邮箱本地部分。
  */
 export function AccountBar({ user, nextPath, showPostsLink = false }: AccountBarProps) {
   return (
@@ -35,12 +43,15 @@ export function AccountBar({ user, nextPath, showPostsLink = false }: AccountBar
     >
       {user ? (
         <>
-          <span className="text-muted-foreground">{localPart(user.email)}</span>
+          <span className="text-muted-foreground">{displayName(user)}</span>
           {showPostsLink ? (
             <Link href="/posts" className={LINK_CLASS}>
               攻略
             </Link>
           ) : null}
+          <Link href="/me" className={LINK_CLASS}>
+            个人资料
+          </Link>
           <LogoutButton redirectOnSuccess={nextPath === '/' ? undefined : '/'} />
         </>
       ) : (

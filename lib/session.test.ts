@@ -45,7 +45,7 @@ describe('getCurrentUser', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it('把 auth_token 原样转发给后端 /me，200 时只返回 id 与 email', async () => {
+  it('把 auth_token 原样转发给后端 /me，200 时只返回 id、email 与 nickname', async () => {
     cookieState.token = 'access-abc'
 
     const fetchSpy = vi
@@ -55,6 +55,7 @@ describe('getCurrentUser', () => {
     await expect(getCurrentUser()).resolves.toEqual({
       id: 'user-1',
       email: 'traveler@example.com',
+      nickname: null,
     })
 
     const [url, init] = fetchSpy.mock.calls[0] as [string | URL, RequestInit]
@@ -63,6 +64,20 @@ describe('getCurrentUser', () => {
     expect(String(url)).toBe('http://localhost:8081/api/auth/me')
     expect(forwarded.get('cookie')).toBe('auth_token=access-abc')
     expect(init.cache).toBe('no-store')
+  })
+
+  it('账号设置过昵称时返回该昵称', async () => {
+    cookieState.token = 'access-abc'
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      jsonResponse({ code: 0, message: 'ok', data: { ...USER, nickname: '山野旅人' } }),
+    )
+
+    await expect(getCurrentUser()).resolves.toEqual({
+      id: 'user-1',
+      email: 'traveler@example.com',
+      nickname: '山野旅人',
+    })
   })
 
   it('401 / 403 / 423 / 502 一律按未登录返回 null', async () => {
@@ -85,7 +100,7 @@ describe('getCurrentUser', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(statuses.length)
   })
 
-  it('上游 Set-Cookie 不进入返回值：结果只有 id 与 email', async () => {
+  it('上游 Set-Cookie 不进入返回值：结果只有 id、email 与 nickname', async () => {
     cookieState.token = 'access-abc'
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -98,6 +113,7 @@ describe('getCurrentUser', () => {
     await expect(getCurrentUser()).resolves.toStrictEqual({
       id: 'user-1',
       email: 'traveler@example.com',
+      nickname: null,
     })
   })
 
@@ -108,13 +124,21 @@ describe('getCurrentUser', () => {
     fetchSpy.mockResolvedValueOnce(
       jsonResponse({ code: 0, message: 'ok', data: { ...USER, id: 'a', email: 'a@example.com' } }),
     )
-    await expect(getCurrentUser()).resolves.toStrictEqual({ id: 'a', email: 'a@example.com' })
+    await expect(getCurrentUser()).resolves.toStrictEqual({
+      id: 'a',
+      email: 'a@example.com',
+      nickname: null,
+    })
 
     cookieState.token = 'token-b'
     fetchSpy.mockResolvedValueOnce(
       jsonResponse({ code: 0, message: 'ok', data: { ...USER, id: 'b', email: 'b@example.com' } }),
     )
-    await expect(getCurrentUser()).resolves.toStrictEqual({ id: 'b', email: 'b@example.com' })
+    await expect(getCurrentUser()).resolves.toStrictEqual({
+      id: 'b',
+      email: 'b@example.com',
+      nickname: null,
+    })
 
     expect(fetchSpy).toHaveBeenCalledTimes(2)
 

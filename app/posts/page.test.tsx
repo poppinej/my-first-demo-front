@@ -32,6 +32,8 @@ const PAGE: PostPage = {
       publishedAt: '2026-12-01T08:00:00Z',
       tags: ['food'],
       authorId: '7',
+      authorName: '用户000007',
+      authorAvatar: '',
       commentCount: 2,
       upCount: 5,
       collectCount: 1,

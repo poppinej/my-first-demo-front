@@ -34,6 +34,7 @@ function comment(overrides: Partial<Comment> = {}): Comment {
     parentCommentId: null,
     authorId: '901',
     authorName: '用户000001',
+    authorAvatar: null,
     content: '已有评论',
     createdAt: '2026-12-09T12:00:00.000Z',
     deleted: false,

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import type { PostDetail } from '@/lib/api'
@@ -13,6 +13,8 @@ const POST: PostDetail = {
   tags: ['city-walk', 'food'],
   status: 'published',
   authorId: '7',
+  authorName: '山野旅人',
+  authorAvatar: 'https://cdn.example.com/u7.png',
   createdAt: '2026-12-01T07:00:00Z',
   updatedAt: '2026-12-01T07:30:00Z',
   publishedAt: '2026-12-01T08:00:00Z',
@@ -40,7 +42,30 @@ describe('PostDetailView', () => {
   it('无封面时不渲染封面区', () => {
     render(<PostDetailView post={POST} isAuthor={false} />)
 
-    expect(screen.queryByRole('img')).toBeNull()
+    expect(screen.queryByRole('img', { name: '北京三日' })).toBeNull()
+  })
+
+  it('正文上方展示作者名与头像，作者名不是链接', () => {
+    render(<PostDetailView post={POST} isAuthor={false} />)
+
+    const author = screen.getByText('山野旅人')
+    const content = screen.getByText('第一天去了故宫。')
+
+    expect(author.closest('a')).toBeNull()
+    expect(author.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('img', { name: '山野旅人 的头像' })).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/u7.png',
+    )
+  })
+
+  it('作者头像加载失败时切为首字符占位', () => {
+    render(<PostDetailView post={POST} isAuthor={false} />)
+
+    fireEvent.error(screen.getByRole('img', { name: '山野旅人 的头像' }))
+
+    expect(screen.getByRole('img', { name: '头像预览（图片未加载）' })).toHaveTextContent('山')
+    expect(screen.getByText('山野旅人')).toBeInTheDocument()
   })
 
   it('有封面时渲染以标题为描述的封面图', () => {

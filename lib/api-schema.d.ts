@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profile"];
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/posts": {
         parameters: {
             query?: never;
@@ -289,7 +305,7 @@ export interface paths {
         delete: operations["delete"];
         options?: never;
         head?: never;
-        patch: operations["update"];
+        patch: operations["update_1"];
         trace?: never;
     };
     "/api/posts/{id}/collect": {
@@ -438,6 +454,12 @@ export interface components {
             data?: components["schemas"]["PostPageResponse"];
             message?: string;
         };
+        ApiResponseUserProfileResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["UserProfileResponse"];
+            message?: string;
+        };
         ApiResponseVoid: {
             /** Format: int32 */
             code?: number;
@@ -519,6 +541,7 @@ export interface components {
             total?: number;
         };
         CommentResponse: {
+            authorAvatar?: string;
             authorId?: string;
             authorName?: string;
             content?: string;
@@ -549,7 +572,9 @@ export interface components {
             title: string;
         };
         PostDetailResponse: {
+            authorAvatar?: string;
             authorId?: string;
+            authorName?: string;
             content?: string;
             coverImage?: string;
             createdAt?: string;
@@ -571,7 +596,9 @@ export interface components {
             userVote?: string;
         };
         PostListItemResponse: {
+            authorAvatar?: string;
             authorId?: string;
+            authorName?: string;
             /** Format: int64 */
             collectCount?: number;
             /** Format: int64 */
@@ -609,6 +636,21 @@ export interface components {
             status?: string;
             tags?: string[];
             title?: string;
+        };
+        UserProfileResponse: {
+            avatarUrl?: string;
+            bio?: string;
+            createdAt?: string;
+            email?: string;
+            id?: string;
+            interests?: string[];
+            nickname?: string;
+        };
+        UserProfileUpdateRequest: {
+            avatarUrl?: string;
+            bio?: string;
+            interests?: string[];
+            nickname?: string;
         };
         VerificationConfirmRequest: {
             code: string;
@@ -1032,6 +1074,54 @@ export interface operations {
             };
         };
     };
+    profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUserProfileResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserProfileUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUserProfileResponse"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -1132,7 +1222,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;

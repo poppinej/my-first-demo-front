@@ -12,6 +12,8 @@ const POST: PostListItem = {
   publishedAt: '2026-12-01T08:00:00Z',
   tags: ['city-walk', 'food'],
   authorId: '7',
+  authorName: '山野旅人',
+  authorAvatar: '',
   commentCount: 0,
   upCount: 0,
   collectCount: 0,
@@ -44,7 +46,34 @@ describe('PostCard', () => {
   it('无封面时不渲染封面区，标题仍在', () => {
     render(<PostCard post={{ ...POST, coverImage: '' }} />)
 
-    expect(screen.queryByRole('img')).toBeNull()
+    expect(screen.queryByRole('img', { name: '北京三日' })).toBeNull()
+    expect(screen.getByRole('link', { name: '北京三日' })).toBeInTheDocument()
+  })
+
+  it('展示作者名，有头像地址时以作者名作为图片的可访问名称', () => {
+    render(<PostCard post={{ ...POST, authorAvatar: 'https://cdn.example.com/u7.png' }} />)
+
+    expect(screen.getByText('山野旅人')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '山野旅人 的头像' })).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/u7.png',
+    )
+  })
+
+  it('作者没有头像时渲染首字符占位，不发图片请求', () => {
+    render(<PostCard post={POST} />)
+
+    expect(screen.getByRole('img', { name: '头像预览' })).toHaveTextContent('山')
+    expect(screen.queryByRole('img', { name: '山野旅人 的头像' })).toBeNull()
+  })
+
+  it('作者名不是链接，也不与标题、标签混排', () => {
+    render(<PostCard post={POST} />)
+
+    const author = screen.getByText('山野旅人')
+
+    expect(author.closest('a')).toBeNull()
+    expect(author.closest('h3')).toBeNull()
     expect(screen.getByRole('link', { name: '北京三日' })).toBeInTheDocument()
   })
 

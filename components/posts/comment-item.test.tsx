@@ -12,6 +12,7 @@ const ROOT: CommentItemData = {
   parentCommentId: null,
   authorId: '900',
   authorName: '用户123456',
+  authorAvatar: '',
   content: '第一行\n第二行',
   createdAt: '2026-12-09T12:00:00.000Z',
   deleted: false,
@@ -45,6 +46,27 @@ describe('CommentItem', () => {
     expect(screen.getByText('用户123456')).toBeInTheDocument()
     expect(screen.getByText('第一行\n第二行', { normalizer: (value) => value })).toBeInTheDocument()
     expect(screen.getByText('2026-12-09 20:00')).toBeInTheDocument()
+  })
+
+  it('有头像地址时渲染以作者名为描述的头像图', () => {
+    renderItem({
+      ...ROOT,
+      authorName: '山野旅人',
+      authorAvatar: 'https://cdn.example.com/u900.png',
+    })
+
+    expect(screen.getByRole('img', { name: '山野旅人 的头像' })).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/u900.png',
+    )
+    expect(screen.getByText('山野旅人')).toBeInTheDocument()
+  })
+
+  it('没有头像地址时走首字占位，不发图片请求', () => {
+    renderItem(ROOT)
+
+    expect(screen.getByRole('img', { name: '头像预览' })).toHaveTextContent('用')
+    expect(screen.queryByRole('img', { name: '用户123456 的头像' })).toBeNull()
   })
 
   it('只有本人评论出现删除入口', () => {

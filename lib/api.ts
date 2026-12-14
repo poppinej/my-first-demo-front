@@ -87,16 +87,17 @@ export type PostInteraction = Payload<'PostInteractionResponse'>
  * 单条评论（顶层评论内联其全部回复）。
  *
  * `Payload` 只去顶层可选标记，无法表达“字段可能为 null”，而后端对已删除评论的
- * `authorId` / `authorName` / `content` 与顶层评论的 `parentCommentId` 会下发 `null`；
- * 回复递归同形状，接口总会下发数组。
+ * `authorId` / `authorName` / `authorAvatar` / `content` 与顶层评论的 `parentCommentId`
+ * 会下发 `null`；回复递归同形状，接口总会下发数组。
  */
 export type Comment = Omit<
   Payload<'CommentResponse'>,
-  'parentCommentId' | 'authorId' | 'authorName' | 'content' | 'replies'
+  'parentCommentId' | 'authorId' | 'authorName' | 'authorAvatar' | 'content' | 'replies'
 > & {
   parentCommentId: string | null
   authorId: string | null
   authorName: string | null
+  authorAvatar: string | null
   content: string | null
   replies: Comment[]
 }

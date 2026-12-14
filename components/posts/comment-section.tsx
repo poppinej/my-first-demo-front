@@ -158,6 +158,7 @@ export default function CommentSection({
         parentCommentId: null,
         authorId: currentUserId ?? null,
         authorName: '我',
+        authorAvatar: null,
         content,
         createdAt: '',
         deleted: false,

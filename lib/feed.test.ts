@@ -12,6 +12,8 @@ function makeItem(id: string): PostListItem {
     publishedAt: '2026-12-01T08:00:00Z',
     tags: [],
     authorId: '7',
+    authorName: '用户000007',
+    authorAvatar: '',
     commentCount: 0,
     upCount: 0,
     collectCount: 0,

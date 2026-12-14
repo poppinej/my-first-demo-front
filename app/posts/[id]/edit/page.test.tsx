@@ -60,6 +60,8 @@ const POST: PostDetail = {
   tags: ['city-walk'],
   status: 'published',
   authorId: '7',
+  authorName: '山野旅人',
+  authorAvatar: '',
   createdAt: '2026-12-01T07:00:00Z',
   updatedAt: '2026-12-01T07:30:00Z',
   publishedAt: '2026-12-01T08:00:00Z',

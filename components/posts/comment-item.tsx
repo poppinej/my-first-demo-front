@@ -7,6 +7,8 @@ import type { Comment } from '@/lib/api'
 import { formatDateTime } from '@/lib/format-date'
 import { cn } from '@/lib/utils'
 
+import { Avatar } from '@/components/user/avatar'
+
 import CommentInput from './comment-input'
 
 /** 列表项：`pending` 标记本地乐观插入、服务端尚未确认的评论。 */
@@ -35,9 +37,10 @@ const NEUTRAL_CLASS =
   'rounded-md border border-border px-2 py-0.5 text-xs font-medium focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60'
 
 /**
- * 单条评论：首字徽标 + 展示名 + 时间 + 正文，本人可见删除（两步确认），顶层可展开回复框。
+ * 单条评论：头像 + 展示名 + 时间 + 正文，本人可见删除（两步确认），顶层可展开回复框。
  *
  * 纯列表项，不持有评论集合；删除与回复请求由容器注入，成功后由容器更新列表。
+ * 头像复用 `Avatar`，无地址时走首字符占位，不发起图片请求。
  */
 export default function CommentItem({
   comment,
@@ -59,7 +62,6 @@ export default function CommentItem({
   const pending = comment.pending === true
   const own = Boolean(currentUserId && comment.authorId && comment.authorId === currentUserId)
   const time = formatDateTime(comment.createdAt)
-  const initial = comment.authorName ? (Array.from(comment.authorName)[0] ?? '') : ''
 
   async function handleReply(content: string): Promise<string | null> {
     if (!onSubmitReply) {
@@ -99,12 +101,12 @@ export default function CommentItem({
         <p className="text-sm text-muted-foreground">该评论已删除</p>
       ) : (
         <div className="flex items-start gap-2">
-          <span
-            aria-hidden
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground"
-          >
-            {initial}
-          </span>
+          <Avatar
+            size="sm"
+            src={comment.authorAvatar}
+            name={comment.authorName ?? ''}
+            className="shrink-0"
+          />
 
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
