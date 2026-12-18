@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/api/assistant/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 发送助手消息（SSE 流式）
+         * @description 请求体为 application/json。建流前的鉴权、校验、媒体类型与归属错误返回统一 JSON 错误信封；建流成功后返回 text/event-stream，每帧 data 为 AssistantStreamEvent 的 JSON：meta → delta → done，异常或空输出时以 error 终止。
+         */
+        post: operations["chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/conversations/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 读取最近会话
+         * @description 返回调用方最近活跃的未删除会话及其最近 50 条消息（时间正序）；无会话时 data 为 null。
+         */
+        get: operations["latest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attractions": {
         parameters: {
             query?: never;
@@ -276,6 +316,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markAllRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["unreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["markRead"];
+        trace?: never;
+    };
     "/api/posts": {
         parameters: {
             query?: never;
@@ -376,6 +480,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ApiResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: unknown;
+            message?: string;
+        };
+        ApiResponseAssistantConversationResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["AssistantConversationResponse"];
+            message?: string;
+        };
         ApiResponseAttractionDetailDTO: {
             /** Format: int32 */
             code?: number;
@@ -436,6 +552,12 @@ export interface components {
             data?: components["schemas"]["PostSummaryDTO"][];
             message?: string;
         };
+        ApiResponseNotificationPageResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["NotificationPageResponse"];
+            message?: string;
+        };
         ApiResponsePostDetailResponse: {
             /** Format: int32 */
             code?: number;
@@ -454,6 +576,18 @@ export interface components {
             data?: components["schemas"]["PostPageResponse"];
             message?: string;
         };
+        ApiResponseReadAllResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["ReadAllResponse"];
+            message?: string;
+        };
+        ApiResponseUnreadCountResponse: {
+            /** Format: int32 */
+            code?: number;
+            data?: components["schemas"]["UnreadCountResponse"];
+            message?: string;
+        };
         ApiResponseUserProfileResponse: {
             /** Format: int32 */
             code?: number;
@@ -465,6 +599,44 @@ export interface components {
             code?: number;
             data?: unknown;
             message?: string;
+        };
+        /** @description 助手聊天请求体：省略或 null 的 conversationId 表示新建会话 */
+        AssistantChatRequest: {
+            content: string;
+            conversationId?: string;
+        };
+        /** @description 最近会话响应：会话标识与按时间正序排列的最近消息（最多 50 条） */
+        AssistantConversationResponse: {
+            id?: string;
+            messages?: components["schemas"]["AssistantMessageResponse"][];
+        };
+        /** @description 最近会话中的单条消息：恰 id、role、content、createdAt 四项 */
+        AssistantMessageResponse: {
+            content?: string;
+            createdAt?: string;
+            id?: string;
+            role?: string;
+        };
+        /** @description 助手聊天 SSE 流的事件载荷：序列化为单行 JSON，未使用字段不输出 */
+        AssistantStreamEvent: {
+            /**
+             * Format: int32
+             * @description error 事件的五位段位错误码（如 50300）
+             */
+            code?: number;
+            /** @description delta 事件的增量文本 */
+            content?: string;
+            /** @description 会话标识（字符串形式的 64 位标识），meta 与 done 事件包含 */
+            conversationId?: string;
+            /** @description error 事件的可展示中文提示 */
+            message?: string;
+            /** @description done 事件落库后的助手消息标识（字符串形式的 64 位标识） */
+            messageId?: string;
+            /**
+             * @description 事件类型
+             * @enum {string}
+             */
+            type?: "meta" | "delta" | "done" | "error";
         };
         AttractionDetailDTO: {
             address?: string;
@@ -558,6 +730,28 @@ export interface components {
             status?: string;
             version?: string;
         };
+        NotificationPageResponse: {
+            items?: components["schemas"]["NotificationResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        NotificationResponse: {
+            actorAvatar?: string | null;
+            actorId?: string;
+            actorName?: string;
+            commentId?: string | null;
+            createdAt?: string;
+            id?: string;
+            postId?: string;
+            postTitle?: string;
+            read?: boolean;
+            readAt?: string | null;
+            type?: string;
+        };
         OpsCardDTO: {
             id?: string;
             imageUrl?: string;
@@ -637,6 +831,14 @@ export interface components {
             tags?: string[];
             title?: string;
         };
+        ReadAllResponse: {
+            /** Format: int32 */
+            updatedCount?: number;
+        };
+        UnreadCountResponse: {
+            /** Format: int64 */
+            unreadCount?: number;
+        };
         UserProfileResponse: {
             avatarUrl?: string;
             bio?: string;
@@ -671,6 +873,90 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantChatRequest"];
+            };
+        };
+        responses: {
+            /** @description SSE 事件流：meta → delta → done，或异常/空输出时以 error 终止 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["AssistantStreamEvent"];
+                };
+            };
+            /** @description 参数校验失败，data.fields 指出非法字段 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse"];
+                };
+            };
+            /** @description 未登录或凭证失效（40100） */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse"];
+                };
+            };
+            /** @description 会话不存在或不属于当前用户（40400） */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse"];
+                };
+            };
+            /** @description 请求体不是 application/json（41500） */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse"];
+                };
+            };
+        };
+    };
+    latest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAssistantConversationResponse"];
+                };
+            };
+        };
+    };
     attractions_1: {
         parameters: {
             query?: {
@@ -1118,6 +1404,99 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseUserProfileResponse"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNotificationPageResponse"];
+                };
+            };
+        };
+    };
+    markAllRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReadAllResponse"];
+                };
+            };
+        };
+    };
+    unreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUnreadCountResponse"];
+                };
+            };
+        };
+    };
+    markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: {
+                auth_token?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUnreadCountResponse"];
                 };
             };
         };

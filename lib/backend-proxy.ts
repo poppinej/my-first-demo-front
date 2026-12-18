@@ -38,18 +38,8 @@ function unavailableResponse(message: string): Response {
   })
 }
 
-/**
- * 把同源请求转发到后端。
- *
- * 服务端 `fetch` 不会继承浏览器 cookie，必须显式搬运；`content-type` 也要原样
- * 带走，否则后端无法对非 JSON 请求返回 415。拿不到上游响应时统一降级为
- * 502/50200，且不下发任何 `Set-Cookie`。
- */
-export async function forwardBackendRequest(
-  request: Request,
-  path: string,
-  options: ForwardBackendOptions = {},
-): Promise<Response> {
+/** 复制同源请求要带给后端的头：`content-type`、`cookie` 与 `x-forwarded-proto`。 */
+function forwardRequestHeaders(request: Request): Headers {
   const headers = new Headers()
   const contentType = request.headers.get('content-type')
   const cookie = request.headers.get('cookie')
@@ -68,12 +58,45 @@ export async function forwardBackendRequest(
     headers.set('x-forwarded-proto', forwardedProto)
   }
 
+  return headers
+}
+
+/**
+ * 读取要转发的请求体。
+ *
+ * GET/HEAD 不能带上 body：真实 fetch 会直接抛 TypeError，被上层当成上游故障
+ * 降级成 502，`/api/auth/me` 就会恒定不可用。其余方法在没有请求体时
+ * （如 DELETE）也不传，避免把空字符串当成载荷。
+ */
+async function readRequestBody(request: Request): Promise<string | undefined> {
+  const bodyless = request.method === 'GET' || request.method === 'HEAD' || request.body === null
+
+  return bodyless ? undefined : request.text()
+}
+
+/** 响应体是否声明为 SSE。 */
+function isEventStream(headers: Headers): boolean {
+  const contentType = headers.get('content-type') ?? ''
+
+  return contentType.toLowerCase().startsWith('text/event-stream')
+}
+
+/**
+ * 把同源请求转发到后端。
+ *
+ * 服务端 `fetch` 不会继承浏览器 cookie，必须显式搬运；`content-type` 也要原样
+ * 带走，否则后端无法对非 JSON 请求返回 415。拿不到上游响应时统一降级为
+ * 502/50200，且不下发任何 `Set-Cookie`。
+ */
+export async function forwardBackendRequest(
+  request: Request,
+  path: string,
+  options: ForwardBackendOptions = {},
+): Promise<Response> {
+  const headers = forwardRequestHeaders(request)
+
   try {
-    // GET/HEAD 不能带上 body：真实 fetch 会直接抛 TypeError，被下面当成上游故障
-    // 降级成 502，`/api/auth/me` 就会恒定不可用。其余方法在没有请求体时
-    // （如 DELETE）也不传，避免把空字符串当成载荷。
-    const bodyless = request.method === 'GET' || request.method === 'HEAD' || request.body === null
-    const requestBody = bodyless ? undefined : await request.text()
+    const requestBody = await readRequestBody(request)
 
     const upstream = await fetch(`${BACKEND_URL}${path}`, {
       method: request.method,
@@ -85,6 +108,65 @@ export async function forwardBackendRequest(
 
     // 读响应体也在 try 内：连接中途断开时 `text()` 会抛错，必须同样降级为 502，
     // 而不是把异常抛给路由、让调用方拿到不可预期的 500。
+    const body = await upstream.text()
+    const responseHeaders = new Headers()
+    const upstreamContentType = upstream.headers.get('content-type')
+
+    if (upstreamContentType) {
+      responseHeaders.set('content-type', upstreamContentType)
+    }
+
+    for (const cookieValue of readSetCookies(upstream.headers)) {
+      responseHeaders.append('set-cookie', cookieValue)
+    }
+
+    return new Response(body, {
+      status: upstream.status,
+      headers: responseHeaders,
+    })
+  } catch {
+    return unavailableResponse(options.unavailableMessage ?? UPSTREAM_UNAVAILABLE_MESSAGE)
+  }
+}
+
+/**
+ * 把同源流式请求转发到后端（SSE 专用）。
+ *
+ * 与 `forwardBackendRequest` 的差异：
+ * - 不套 5 秒超时，直接透传 `request.signal`（浏览器断开 → 路由取消 → 上游取消）；
+ * - 上游 2xx 且 `content-type` 为 `text/event-stream` 时直接返回 `upstream.body`，
+ *   不读 `text()`、不缓冲，并显式禁止中间层缓存与响应缓冲；
+ * - 其余响应（错误信封或非 SSE 2xx）与普通转发一致，整体读取后原样回传。
+ */
+export async function forwardBackendStream(
+  request: Request,
+  path: string,
+  options: ForwardBackendOptions = {},
+): Promise<Response> {
+  const headers = forwardRequestHeaders(request)
+
+  try {
+    const requestBody = await readRequestBody(request)
+
+    const upstream = await fetch(`${BACKEND_URL}${path}`, {
+      method: request.method,
+      headers,
+      body: requestBody,
+      cache: 'no-store',
+      signal: request.signal,
+    })
+
+    if (upstream.ok && isEventStream(upstream.headers)) {
+      return new Response(upstream.body, {
+        status: upstream.status,
+        headers: {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-cache, no-transform',
+          'x-accel-buffering': 'no',
+        },
+      })
+    }
+
     const body = await upstream.text()
     const responseHeaders = new Headers()
     const upstreamContentType = upstream.headers.get('content-type')

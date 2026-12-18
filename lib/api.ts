@@ -362,3 +362,30 @@ export function getComments(id: string, accessToken?: string, page = 1): Promise
     },
   )
 }
+
+/** 最近会话中的单条消息（四个字段后端总会下发，`Payload` 复原必填）。 */
+export type AssistantMessage = Payload<'AssistantMessageResponse'>
+
+/**
+ * 最近会话：会话标识与按时间正序排列的最近消息。
+ *
+ * `messages` 元素显式声明为完整形状：`Payload` 只去掉顶层可选标记，
+ * 嵌在数组里的元素仍是全可空形状（与 `CommentPage` 先例一致）。
+ */
+export type AssistantConversation = Omit<Payload<'AssistantConversationResponse'>, 'messages'> & {
+  messages: AssistantMessage[]
+}
+
+/**
+ * 聊天 SSE 事件：按 `type` 收紧各帧必填字段。
+ *
+ * 契约 schema 的全部属性可空，这里结合 `Schema` 与判别联合给出
+ * 解析器校验后的安全形状，避免调用方到处判空。
+ */
+export type AssistantStreamEvent = Schema<'AssistantStreamEvent'> &
+  (
+    | { type: 'meta'; conversationId: string }
+    | { type: 'delta'; content: string }
+    | { type: 'done'; conversationId: string; messageId: string }
+    | { type: 'error'; code: number; message: string }
+  )
